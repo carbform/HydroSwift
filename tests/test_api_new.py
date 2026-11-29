@@ -157,3 +157,14 @@ def test_cli_show_merge_plot_on_a_fetched_folder(tmp_path, capsys):
     assert len(list((tmp_path / "plots").glob("*.png"))) == 1
     assert cli_main(["map", str(tmp_path), "--out", str(tmp_path / "map.html")]) == 0
     assert (tmp_path / "map.html").exists()
+
+
+def test_catalog_json_text_is_what_load_catalog_reads(tmp_path):
+    import pandas as pd
+    from hydroswift.core.engine import catalog_json, load_catalog
+
+    table = pd.DataFrame({"Source": ["CWC"], "ID": ["a"]})
+    table.attrs["query"] = {"query": "discharge"}
+    (tmp_path / "browser-download.json").write_text(catalog_json(table))
+    back = load_catalog(tmp_path / "browser-download.json")
+    assert back["ID"].tolist() == ["a"] and back.attrs["query"] == {"query": "discharge"}

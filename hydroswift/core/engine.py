@@ -1002,12 +1002,17 @@ def _version() -> str:
         return "unknown"
 
 
-def save_catalog(table: pd.DataFrame, path) -> str:
-    """Write a catalog and its provenance (query, per-source status) to JSON."""
+def catalog_json(table: pd.DataFrame) -> str:
+    """A catalog and its provenance (query, per-source status) as JSON text."""
     doc = {"hydroswift": _version(), "saved": _now(), "attrs": table.attrs,
            "rows": json.loads(table.to_json(orient="records", date_format="iso"))}
+    return json.dumps(doc, indent=2, default=str)
+
+
+def save_catalog(table: pd.DataFrame, path) -> str:
+    """Write :func:`catalog_json` to a file that ``load_catalog`` can read."""
     Path(path).parent.mkdir(parents=True, exist_ok=True)
-    Path(path).write_text(json.dumps(doc, indent=2, default=str))
+    Path(path).write_text(catalog_json(table))
     return str(path)
 
 

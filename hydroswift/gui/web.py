@@ -49,6 +49,7 @@ import streamlit.components.v1 as components
 
 import hydroswift as hs
 
+from hydroswift.core.engine import catalog_json
 from hydroswift.core.categories import ALL_DATA, CUSTOM, STANDARD_VARIABLES
 from hydroswift.core.boundaries import (
     INDIAN_BASINS,
@@ -695,11 +696,10 @@ def render_download_bar(slot, cat, period, bad_period) -> None:
             estimate = st.session_state.get("estimate")
             if estimate and estimate[0] == frozenset(selected):
                 st.caption(estimate[1])
-            if st.button("Save search results to JSON", use_container_width=True, disabled=cat is None):
-                out = Path(st.session_state["download_dir"]) / "catalog.json"
-                out.parent.mkdir(parents=True, exist_ok=True)
-                hs.save_catalog(cat, out)
-                st.success(f"Saved to `{out}`")
+            # sent to the browser, so no path typed on the page is ever written to on this computer
+            st.download_button("Save search results to JSON", "" if cat is None else catalog_json(cat),
+                               file_name="catalog.json", mime="application/json",
+                               use_container_width=True, disabled=cat is None)
         long_range = bool(period) and (date.fromisoformat(period[1]) - date.fromisoformat(period[0])).days > 366
         if count and long_range and any(src == "WRIS" for src, _ in selected):
             st.caption("India-WRIS is slow over several years: one station can take minutes.")

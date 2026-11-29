@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* **Save search results to JSON** now downloads `catalog.json` through the browser instead of writing it into the download folder, so a path typed on the page is not used for it.
+
 ### India-WRIS downloads were incomplete
 
 * **Fixed: long India-WRIS downloads lost and repeated readings while being marked complete.** The portal's paging repeats and drops rows and sometimes answers "no data" part way. HydroSwift now asks for short date windows and asks again when a window comes back empty.
