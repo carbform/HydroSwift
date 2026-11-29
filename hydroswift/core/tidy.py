@@ -23,6 +23,8 @@ from typing import Optional
 
 import pandas as pd
 
+from hydroswift.core.categories import data_category
+
 # token inside ``flag``: the reading equals the station's gauge zero (dry gauge or no reading)
 GAUGE_ZERO_FLAG = "qc:gauge_zero"
 
@@ -44,17 +46,24 @@ VARIABLES = {
     "solar_radiation": ("W/m2", "Solar radiation"),
     "atm_pressure": ("hPa", "Atmospheric pressure"),
     "evaporation": ("mm", "Pan evaporation"),
+    "evapotranspiration": ("mm", "Evapotranspiration"),
+    "soil_moisture": ("%", "Soil moisture"),
+    "snowfall": ("mm", "Snowfall"),
+    "sediment": ("g/l", "Suspended sediment"),
+    "wind_direction": ("deg", "Wind direction (degrees)"),
 }
 
 # Ordered: first hit wins. Matched against "<title> | <value column name>".
 _VAR_PATTERNS = [
     ("rainfall", r"rain"),
-    ("groundwater_level", r"ground\s*water"),
+    # not "ground water" alone: many publishers are called "... Ground Water Department"
+    ("groundwater_level", r"ground\s*water\s*level|^ground\s*water\b|well water level"),
     ("reservoir_level", r"reservoir"),
     ("discharge", r"discharge"),
     ("water_level", r"water\s*level|stage|gauge"),
     ("evaporation", r"evaporation"),
     ("humidity", r"humidity"),
+    ("wind_direction", r"wind\s*dir"),
     ("wind_speed", r"wind"),
     ("solar_radiation", r"solar|radiation|rediation"),
     ("atm_pressure", r"pressure"),
@@ -104,6 +113,44 @@ def infer_variable(*texts) -> Optional[str]:
     return None
 
 
+# India-WRIS dataset name -> canonical variable. Looked up exactly, never by pattern.
+WRIS_DATASETS = {
+    "RainFall": "rainfall", "River Water Level": "water_level", "River Water Discharge": "discharge",
+    "Ground Water Level": "groundwater_level", "Reservoir": "reservoir_level",
+    "Temperature": "temperature", "Relative Humidity": "humidity", "Wind Direction": "wind_direction",
+    "Solar Radiation": "solar_radiation", "Atmospheric Pressure": "atm_pressure",
+    "Soil Moisture": "soil_moisture", "Evapo Transpiration": "evapotranspiration",
+    "Suspended Sediment ": "sediment", "SnowFall": "snowfall",
+}
+GROUNDWATER_REFETCH = ("saved by an older version, which fetched river water level for groundwater requests; "
+                       "download it again")
+
+
+def _letters(text) -> str:
+    return "".join(c for c in str(text or "").lower() if c.isalpha())
+
+
+def wris_variable(dataset) -> Optional[str]:
+    """Canonical variable of a WRIS dataset name, or None."""
+    wanted = _letters(dataset)
+    return next((var for name, var in WRIS_DATASETS.items() if _letters(name) == wanted), None)
+
+
+def _wris_file_dataset(file) -> Optional[str]:
+    """The dataset named in a ``<station>_<dataset>[_<from>_<to>]`` file name."""
+    stem = "_" + re.sub(r"[^a-z0-9]+", "_", Path(file).stem.lower()) + "_"
+    found = [name for name in WRIS_DATASETS
+             if "_" + re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_") + "_" in stem]
+    return max(found, key=len) if found else None
+
+
+def wrong_groundwater_file(item) -> bool:
+    """A manifest item whose "groundwater" file really holds river water levels."""
+    marked = item.get("dataset")
+    return (item.get("source") == "WRIS" and str(item.get("endpoint") or "").endswith("/Ground Water Level")
+            and not (isinstance(marked, str) and marked))
+
+
 def _empty() -> pd.DataFrame:
     return pd.DataFrame(columns=TIDY_COLUMNS)
 
@@ -123,6 +170,8 @@ def _parse_time(series: pd.Series) -> pd.Series:
 
 def tidy_nwdp(df: pd.DataFrame, title: str, file: str):
     """Map one NWDP resource to tidy rows, or return (None, reason)."""
+    if data_category(title) == "water_quality":  # many parameters; none has a canonical variable yet
+        return None, "water quality data is not read into Analysis yet"
     cl = _lower_map(df.columns)
     tcol = _find(cl, _TIME_NAMES)
     if tcol is None:
@@ -263,7 +312,10 @@ def tidy_wris(df: pd.DataFrame, file: str, title: Optional[str] = None):
             if not non_null.empty:
                 desc_str += " " + str(non_null.iloc[0])
 
-    var = infer_variable(desc_str, title, file) or "water_level"
+    # what was asked for says what the file holds; station names and folders are not evidence
+    var = (wris_variable(_wris_file_dataset(file)) or wris_variable(title) or infer_variable(desc_str))
+    if var is None:
+        return None, "variable of this WRIS file is not known"
 
     # Unit
     raw_unit = None
@@ -274,7 +326,7 @@ def tidy_wris(df: pd.DataFrame, file: str, title: Optional[str] = None):
     unit, known = normalise_unit(raw_unit)
     flag = []
     if not raw_unit:
-        unit = VARIABLES.get(var, ("m", ""))[0]
+        unit = VARIABLES[var][0]
         flag.append("unit not stated by provider; default assumed")
     elif not known:
         flag.append(f"unit '{unit}' not recognised; kept as reported")
@@ -362,6 +414,9 @@ def load(run) -> pd.DataFrame:
         path = Path(path)
         if not path.exists():
             unmapped.append({"file": str(path), "reason": "file missing"})
+            continue
+        if wrong_groundwater_file(it):
+            unmapped.append({"file": str(path), "reason": GROUNDWATER_REFETCH})
             continue
         try:
             raw = _read_with_header(path)

@@ -1,5 +1,6 @@
 """Unit tests for the official India-WRIS REST API catalog adapter."""
 
+from pathlib import Path
 import pytest
 from unittest.mock import MagicMock
 from hydroswift.sources.wris_api import WrisClient, normalize_wris_variable
@@ -128,7 +129,12 @@ def test_wris_adapter_fetch_and_tidy(monkeypatch, tmp_path):
     assert rec.status == "saved"
     assert rec.records == 1
     assert rec.path is not None
-    assert "048_HDCHENNAI_RainFall.csv" in rec.path
+    assert "048_HDCHENNAI_RainFall_20241201_20241202.csv" in rec.path
+
+    # another range gets its own file, so the first one is not overwritten
+    shorter = WrisAdapter().fetch(row, FetchOptions(output_dir=str(tmp_path), start_date="2024-12-01",
+                                                    end_date="2024-12-01"))
+    assert shorter.path != rec.path and Path(rec.path).exists()
 
     # Test tidy loading
     df_raw = pd.read_csv(rec.path)

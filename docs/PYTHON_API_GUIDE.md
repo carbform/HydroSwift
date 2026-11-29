@@ -1,6 +1,6 @@
 # Python API Guide
 
-HydroSwift provides a clean, unified Python API following the four-stage workflow: **Find $\rightarrow$ Review $\rightarrow$ Get $\rightarrow$ Use**.
+One workflow: **Find → Review → Get → Use**.
 
 ```python
 import hydroswift as hs
@@ -10,134 +10,138 @@ import hydroswift as hs
 
 ## 1. Find: `hs.search`
 
-Discover observations across CWC, India-WRIS, and NWDP:
-
 ```python
-cat = hs.search(
-    query=None,
-    location=None,
-    sources=None,
-    *,
-    period=None,
-    ids=None,
-    basin=None,
-    state=None,
-    cross_boundary=True,
-)
+cat = hs.search(query=None, location=None, sources=None, *, period=None,
+                ids=None, basin=None, state=None, cross_boundary=True)
 ```
 
-| Parameter | Type | Description |
-| :--- | :--- | :--- |
-| `query` | `str` | Variable or physical parameter (e.g. `"rainfall"`, `"discharge"`, `"water level"`, `"groundwater level"`). |
-| `location` | `str` | Free-form substring matched against station titles, rivers, and locations. |
-| `sources` | `list[str]` | Subset of `["CWC", "WRIS", "NWDP"]`. Defaults to all. |
-| `period` | `tuple` or `str` | Temporal bounds: `("2020", "2024")`, `("2021-01-01", "2023-12-31")`, or `"2020:2024"`. |
-| `basin` | `str` | Exact official CWC River Basin name (e.g. `"Cauvery"`, `"Ganga"`, `"Godavari"`). |
-| `state` | `str` | Exact Indian State or Union Territory name (e.g. `"Karnataka"`, `"Odisha"`). |
-| `cross_boundary` | `bool` | When `True` (default), querying a river basin automatically cross-discovers constituent state open datasets (e.g., NWDP). |
-| `ids` | `list[str]` | List of exact catalog station IDs to retrieve. |
+| Parameter | Description |
+| :--- | :--- |
+| `query` | A kind of data (below) or a keyword whose words must all appear, e.g. `"sediment"`. |
+| `location` | Case-insensitive substring of what each source has (NWDP: organization; CWC and WRIS: basin, state, district, river). |
+| `sources` | Subset of `["NWDP", "CWC", "CWC-RSMS", "WRIS"]`. Default: all. |
+| `period` | `("2020", "2024")`, `("2021-01-01", "2023-12-31")` or `"2020:2024"`. Drops rows whose *known* coverage does not overlap. |
+| `basin`, `state` | Exact name. A basin also finds NWDP datasets of its states (`cross_boundary=True`). |
+| `ids` | List of exact catalog IDs. |
 
-**Returned Catalog Structure**:
-A pandas DataFrame containing:
+```python
+cat = hs.search("rainfall", location="Karnataka", period=("2020", "2022"))
+cwc = hs.search("discharge", basin="Krishna", sources=["CWC"])
+```
+
+| `query` | NWDP datasets | India-WRIS | CWC FFS |
+| :--- | :--- | :--- | :--- |
+| `"river data"` | river and canal level, discharge | level, discharge | yes |
+| `"water level"` | river and canal level | level | yes |
+| `"discharge"` | river and canal discharge | discharge | yes |
+| `"reservoir"` | reservoir level, storage, releases; tanks | no | no |
+| `"groundwater"` | groundwater and well levels | CGWB wells, by district | no |
+| `"water quality"` | surface and ground water quality, suspended sediment | no | no |
+| `"rainfall"` | rainfall | rainfall | no |
+| `"weather"` | temperature, humidity, wind and other weather | no (search one, e.g. `"temperature"`) | no |
+
+The result is a DataFrame, one row per dataset or station:
 `Source, Title, Location, Variable, Resolution, ID, lat, lon, Unit, CoverageStart, CoverageEnd, CoverageKnown, Provider, Endpoint, MatchedOn, Inferred`.
+
+`Inferred` names the fields the source did not state.
+
+!!! note "What a WRIS row means"
+    WRIS search entries reuse the CWC station table; WRIS is not queried during search, so a station may turn out to have no WRIS data for the variable. Groundwater is different: one row per district, which downloads every CGWB well in it. WRIS is read in short date windows because its paging loses rows, so long ranges take a while.
 
 ---
 
-## 2. Review: Provenance & Estimation
-
-Inspect search results and verify server-side record estimates:
+## 2. Review: status and size
 
 ```python
-# Check per-source execution provenance
-cat.attrs["source_status"]   # per-source: ok, complete, rows, error, note, endpoint
-cat.attrs["partial"]         # True if any source encountered warnings or partial returns
+cat.attrs["source_status"]   # per source: ok, complete, rows, error, note, dropped
+cat.attrs["partial"]         # True if a source failed or returned a truncated list
 
-# Estimate exact record counts (available on supporting sources like NWDP)
-estimated = hs.estimate(cat.head(10))
+estimated = hs.estimate(cat.head(10))   # EstRecords / EstNote; NWDP only
 
-# Save & reload discovered catalogs with full provenance
 hs.save_catalog(cat, "output/catalog.json")
-loaded_cat = hs.load_catalog("output/catalog.json")
+cat = hs.load_catalog("output/catalog.json")
 ```
+
+An NWDP estimate counts the whole resource, because dates are applied after download.
 
 ---
 
 ## 3. Get: `hs.fetch`
 
-Download observations from the catalog into local storage:
-
 ```python
 run = hs.fetch(
-    cat,
+    cat.head(2),
     output_dir="output",
-    period=("2020", "2024"),
-    format="csv",             # "csv", "parquet", "gpkg", "json"
+    period=("2020", "2022"),   # or start_date=..., end_date=...
+    format="csv",              # "csv", "json" or "xlsx" (xlsx: CWC and WRIS only)
     overwrite=False,
-    rc_discharge=True,        # include CWC rating-curve discharge estimates
+    resume=True,               # reuse files an earlier manifest recorded for the same request
+    rc_discharge=True,         # CWC rating-curve discharge estimate
+    max_records=500_000,       # NWDP: most rows kept per item; None = no limit
     workers=4,
-    progress=None,            # callback function receiving item_start, page, item_done
-    cancel=None,              # threading.Event for non-blocking cancellation
+    progress=None,             # callable(event dict): item_start, page, item_done
+    cancel=None,               # threading.Event
 )
 ```
 
-**Returned Run Summary**:
-A DataFrame with one record per downloaded station: `status` (`saved`, `skipped`, `empty`, `error`), `path`, `records`, actual `start`/`end`, and provenance links to `manifest.json`.
+`run` has one row per item. `status` is `saved`, `skipped`, `empty`, `error` or `cancelled`; also check `complete` and `error`, since a `saved` item can be incomplete. `path`, `records`, `start` and `end` describe the file.
+
+* NWDP has no server-side date filter. `max_records` counts rows kept after the date range is applied.
+* WRIS needs dates; without a period it fetches the last 30 days.
+* CWC-RSMS returns the latest day only.
 
 ---
 
-## 4. Use: `hs.load`, `hs.merge`, `hs.plot`
-
-Load downloaded data into a standardized, tidy structure:
+## 4. Use: load, merge, plot, map
 
 ```python
-# 1. Load into unified tidy DataFrame
-tidy = hs.load(run)  # or hs.load("output") / hs.load("output/manifest.json")
+tidy = hs.load(run)          # or hs.load("output") / hs.load("output/manifest.json")
 print(tidy[["time", "station_name", "variable", "value", "unit"]].head())
+print(tidy.attrs["unmapped"])   # files that did not fit the schema, with the reason
 
-# 2. Merge all stations into a single analytics file
-hs.merge(run, "output/unified_observations.parquet")  # supports .parquet, .csv, .gpkg
-
-# 3. Generate publication-quality summary plots
-hs.plot(run, output_dir="output/plots")
+hs.merge(run, "output/observations.parquet")   # .parquet, .csv, .json, .gpkg
+hs.plot(run, output_dir="output/plots", kind="timeseries")
+hs.map(cat, output="output/stations.html")
 ```
 
-**Tidy DataFrame Schema**:
-* `time`: Standardized UTC/IST datetime timestamp.
-* `value`: Numerical observation measurement.
-* `variable`: Standardized parameter name (`water_level`, `discharge`, `rainfall`, `groundwater_level`, `reservoir_level`, `reservoir_storage`, etc.).
-* `unit`: Normalized physical unit (`m`, `m3/s`, `mm`, `BCM`, `degC`).
-* `station_id`, `station_name`: Unique station identifiers.
-* `source`: Data source provider (`CWC`, `WRIS`, `NWDP`).
-* `lat`, `lon`: Coordinates for geospatial mapping.
-* `method`: `observed` or `rc_guardian_2024` (for stage-derived discharge).
-* `flag`: Quality flags (e.g. groundwater depth vs elevation convention).
+**Tidy columns:** `time, value, variable, unit, station_id, station_name, source, lat, lon, method, flag, file`.
+
+* `variable`: `rainfall`, `water_level`, `gauge_height`, `discharge`, `groundwater_level`, `reservoir_level`, `reservoir_storage`, `temperature`, `humidity`, `wind_speed`, `solar_radiation`, `atm_pressure`, `evaporation`, and from WRIS also `evapotranspiration`, `soil_moisture`, `snowfall`, `sediment`, `wind_direction`.
+* `method`: `observed`, or `rc_guardian_2024` for discharge estimated from stage.
+* `flag`: caveats, e.g. `qc:gauge_zero` or the provider's series name.
+* `gauge_height` is a staff reading above a local zero, not an elevation above sea level.
 
 ---
 
-## 5. CWC RSMS National Reservoirs API
-
-Query real-time storage status for ~180 major Indian reservoirs:
+## 5. Station statistics
 
 ```python
-# Daily snapshot bulletin from CWC RSMS portal
-res_df = hs.rsms.daily(output_path="output/cwc_rsms/daily_snapshot.csv")
-print(res_df[["reservoir_name", "storage_bcm", "live_cap_bcm", "storage_pct"]].head())
+stats = hs.summary(tidy)              # completeness, longest gap, min/median/mean/max
+monthly = hs.resample(tidy, "monthly")   # "daily", "monthly", "annual"
+```
 
-# Backfill historical bulletins
-hs.rsms.backfill(start_date="2025-05-15", end_date="2025-06-01", output_csv="output/bulletins.csv")
+Rainfall, evaporation, evapotranspiration and snowfall are summed; other variables are averaged (wind direction around the circle).
 
-# Harmonize SWOT satellite elevations with in-situ reservoir storage
+---
+
+## 6. CWC RSMS reservoirs
+
+```python
+res = hs.rsms.daily(output_path="output/cwc_rsms/daily_snapshot.csv")
+print(res[["reservoir_name", "storage_bcm", "live_cap_bcm", "entry_date"]].head())
+
+reports = hs.rsms.bulletins(from_date="2025-01-01", to_date="2025-06-01")
+hs.rsms.backfill(start_date="2025-05-15", end_date="2025-06-01",
+                 output_csv="output/cwc_rsms/bulletins.csv")
+```
+
+### SWOT and gauge database (experimental)
+
+```python
 hs.swot_reservoir_merge(
     reservoir_shp="reservoirs.shp",
     swot_observations="swot_obs.sqlite",
     gauge_source="gauge_cache/",
-    output_gpkg="output/unified_reservoir_swot_gauge.gpkg",
+    output_gpkg="output/reservoir_swot_gauge.gpkg",
 )
-```
-
-## Station statistics and aggregation
-
-```python
-stats = hs.summary(run)              # completeness, longest gap, min/median/mean/max per series
-monthly = hs.resample(run, "monthly")  # rainfall summed; levels and discharge averaged
 ```

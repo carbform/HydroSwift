@@ -1,3 +1,5 @@
+from datetime import date
+
 import pandas as pd
 import pytest
 
@@ -38,19 +40,20 @@ def test_search_updates_results_and_sidebar():
     assert "4 rows" in out and calls["search"][2]["basin"] == "cauvery"
     assert state["main_view"] == console.VIEW_FIND and state["selected"] == set()
     assert (state["sb_basin"], state["sb_variable"], state["boundary_mode"]) == (
-        "Cauvery", "Discharge", "River basin")
-    assert (state["src_cwc"], state["src_wris"], state["sb_start"], state["sb_end"]) == (True, False, 2023, 2024)
+        "Cauvery", "River: discharge", "River basin")
+    assert (state["src_cwc"], state["src_wris"], state["sb_start"], state["sb_end"]) == (
+        True, False, date(2023, 1, 1), date(2024, 12, 31))
     assert state["console_history"][-1][0].startswith("hyswift search")
 
 
 def test_select_then_get_downloads_the_ticked_rows():
-    term, state, calls = _make(catalog=_catalog(), sb_start=2022, sb_end=2023, dest_input="out")
+    term, state, calls = _make(catalog=_catalog(), sb_start=date(2022, 3, 1), sb_end=date(2023, 6, 30), dest_input="out")
     assert term.run("select 0,2-3") == "3 selected"
     term.run("get --no-rc-discharge")
     ids, kw = calls["download"]
     assert ids == ["a", "c", "d"]
     assert (kw["period"], kw["output_dir"], kw["export_format"], kw["rc_discharge"]) == (
-        "2022:2023", "out", "csv", False)
+        "2022-03-01:2023-06-30", "out", "csv", False)
     assert term.run("select none") == "selection cleared" and state["selected"] == set()
 
 
@@ -117,3 +120,10 @@ def test_dock_html_escapes_output_and_shows_sources():
                                        note=None, endpoint=None, dropped={})]
     assert "CWC: FAILED" in dock.sources_html(cat) and "Error: down" in dock.sources_html(cat)
     assert "No search yet" in dock.sources_html(None)
+
+
+def test_a_new_search_keeps_the_data_in_analysis():
+    data = _tidy()
+    term, state, _ = _make(tidy=data)
+    term.run("search discharge")
+    assert state["tidy"] is data

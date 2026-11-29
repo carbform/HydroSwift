@@ -27,6 +27,7 @@ for _mod in [
     "hydroswift.core.mapping",
     "hydroswift.core.tidy",
     "hydroswift.core.analysis",
+    "hydroswift.gui.app_style",
     "hydroswift.gui.plotdata",
     "hydroswift.gui.visualize",
     "hydroswift.gui.console",
@@ -48,17 +49,7 @@ import streamlit.components.v1 as components
 
 import hydroswift as hs
 
-# Standard Hydrological Variables
-STANDARD_VARIABLES: List[str] = [
-    "All Variables",
-    "Water level",
-    "Discharge",
-    "Rainfall",
-    "Groundwater level",
-    "Water quality",
-    "Custom...",
-]
-
+from hydroswift.core.categories import ALL_DATA, CUSTOM, STANDARD_VARIABLES
 from hydroswift.core.boundaries import (
     INDIAN_BASINS,
     INDIAN_STATES,
@@ -72,9 +63,10 @@ from hydroswift.core.boundaries import (
 )
 from hydroswift.core.mapping import SOURCE_COLORS, create_map
 from hydroswift.gui.app_style import get_credits_html, stylesheet
-from hydroswift.gui.desktop import choose_folder
+from hydroswift.gui.desktop import DesktopError, ask_destination, choose_folder
 from hydroswift.gui import dock
 from hydroswift.gui.console import (
+    LOCAL_ADDRESSES,
     VIEW_ANALYSE,
     VIEW_FIND,
     VIEW_RESERVOIRS,
@@ -87,11 +79,16 @@ from hydroswift.gui.console import (
 from hydroswift.gui.jobs import DownloadJob
 from hydroswift.gui.model import (
     REVIEW_COLUMNS,
+    SOURCE_ORDER,
     combine_runs,
+    load_saved,
     needs_retry,
+    period_label,
     pick_rows,
     review_value,
     row_keys,
+    saved_items,
+    shared_period,
     source_status_lines,
     summarise_fetch,
     text_filter,
@@ -100,13 +97,15 @@ from hydroswift.gui.model import (
 from hydroswift.gui.plotdata import export_tidy
 
 
-TABLE_HEIGHT = 300
+TABLE_HEIGHT = 270
+FIRST_DATE = date(1900, 1, 1)
+LARGE_LOAD = 500_000  # readings; beyond this the Analysis view gets sluggish
 MAP_HEIGHT = 420
 
 # widget values that must survive runs which do not draw the widget
 KEEP_KEYS = ("main_view", "filter_text", "advanced", "export_format", "dest_input",
              "layer_india", "layer_basins", "layer_aquifers", "boundary_mode", "sb_basin", "sb_state", "sb_custom",
-             "sb_variable", "sb_custom_var", "sb_start", "sb_end", "src_cwc", "src_wris", "src_nwdp")
+             "sb_variable", "sb_custom_var", "sb_start", "sb_end", "src_cwc", "src_wris", "src_nwdp", "load_folder", "load_all")
 
 
 def init_session():
@@ -134,9 +133,9 @@ def init_session():
         "console_history": [],
         "sb_basin": "All Basins",
         "sb_state": "All States",
-        "sb_variable": "All Variables",
-        "sb_start": 2020,
-        "sb_end": 2024,
+        "sb_variable": ALL_DATA,
+        "sb_start": date(2020, 1, 1),
+        "sb_end": date(2024, 12, 31),
         "src_cwc": True,
         "src_wris": True,
         "src_nwdp": True,
@@ -240,7 +239,7 @@ def start_download(table: pd.DataFrame, *, period, output_dir: str, export_forma
                    rc_discharge: bool = True, overwrite: bool = False):
     """Start the background download; the page then polls it (see render_job)."""
     job = DownloadJob(table, fetch=hs.fetch, output_dir=output_dir, period=period, format="csv",
-                      workers=4, max_records=50000, rc_discharge=rc_discharge, overwrite=overwrite)
+                      workers=4, rc_discharge=rc_discharge, overwrite=overwrite)
     job.output_dir, job.export_format, job.previous, job.period = output_dir, export_format, previous, period
     st.session_state["job"] = job.start()
     st.session_state["last_download"] = None
@@ -263,6 +262,8 @@ def finish_download(job) -> None:
         report["messages"].append(("error", f"Download failed: {job.error}"))
         report["run"] = job.previous
         return
+    if getattr(job, "note", None):
+        report["messages"].append(("info", job.note))
     run = combine_runs(job.previous, job.result)
     report["run"] = run
     if job.previous is not None and job.result.attrs.get("manifest"):
@@ -282,10 +283,11 @@ def finish_download(job) -> None:
         return
     if tidy.empty and st.session_state.get("tidy") is not None and not st.session_state["tidy"].empty:
         # a cancelled or empty download must not take away data already on screen
-        report["messages"].append(("info", "This download added no data; Analyse still shows the earlier one."))
+        report["messages"].append(("info", "This download added no data; Analysis still shows the earlier one."))
         return
     st.session_state["tidy"] = tidy
     st.session_state["tidy_period"] = job.period
+    st.session_state["load_report"] = None
     if job.export_format == "csv":
         return
     if tidy.empty:
@@ -337,7 +339,7 @@ def render_last_download(report) -> None:
     problems = report["problems"]
     tidy = st.session_state.get("tidy")
     if tidy is not None and not tidy.empty and st.session_state.get("main_view") != VIEW_ANALYSE:
-        open_col.button("Open in Analyse →", type="primary", use_container_width=True,
+        open_col.button("Open in Analysis →", type="primary", use_container_width=True,
                         on_click=lambda: st.session_state.update(main_view=VIEW_ANALYSE))
     if problems is None:
         return
@@ -360,20 +362,20 @@ def _bulk_buttons(shown: pd.DataFrame, keys: list, selected: set) -> None:
     def choose(new_selection):
         st.session_state["selected"], st.session_state["editor_base"] = new_selection, None
 
-    b1, b2, b3 = st.columns(3)
+    b1, b2 = st.columns(2)  # Search also starts with an empty selection
     b1.button(f"Select all shown ({len(shown)})", use_container_width=True, disabled=shown.empty,
               on_click=choose, args=(selected | set(keys),))
     b2.button("Unselect shown", use_container_width=True, disabled=shown.empty,
               on_click=choose, args=(selected - set(keys),))
-    # never disabled: this row is drawn before the ticks of this run are read
-    b3.button("Clear selection", use_container_width=True, on_click=choose, args=(set(),))
 
 
 def render_selection(cat: pd.DataFrame) -> None:
     """Checkbox table. Only the ticked (Source, ID) keys are read back from it."""
+    bulk_slot = st.container()  # above the filter; filled once the filtered rows are known
     f1, f2 = st.columns([2, 3])
     words = f1.text_input("Filter", placeholder="Words in title, place or variable", key="filter_text")
-    source_names = sorted(cat["Source"].unique())
+    source_names = sorted(cat["Source"].unique(),
+                          key=lambda s: (SOURCE_ORDER.index(s) if s in SOURCE_ORDER else len(SOURCE_ORDER), s))
     sources_key = f"filter_sources_{'_'.join(source_names)}"
     if sources_key not in st.session_state:  # not default=: the value is also restored from state
         st.session_state[sources_key] = source_names
@@ -382,9 +384,9 @@ def render_selection(cat: pd.DataFrame) -> None:
     keys = row_keys(shown)
     selected = st.session_state["selected"]
 
-    table_slot, bulk_slot = st.container(), st.container()
     with bulk_slot:
         _bulk_buttons(shown, keys, selected)
+    table_slot = st.container()
     if shown.empty:
         table_slot.info("No rows match this filter.")
         return
@@ -401,7 +403,11 @@ def render_selection(cat: pd.DataFrame) -> None:
     view.insert(0, "Select", base["ticked"])
     edited = table_slot.data_editor(view, key=f"editor_{st.session_state['editor_version']}", hide_index=True,
                             disabled=[h for _, h in columns], use_container_width=True, height=TABLE_HEIGHT,
-                            column_config={"Select": st.column_config.CheckboxColumn("Select", width="small")})
+                            column_config={
+                                "Select": st.column_config.CheckboxColumn("Select", width="small"),
+                                "Location": st.column_config.TextColumn(
+                                    "Location", help="Basin and state of a station. For NWDP datasets, the state or "
+                                                     "basin named in the title; blank when none is named.")})
     ticked = {k for k, on in zip(keys, edited["Select"]) if on}
     st.session_state["selected"] = (selected - set(keys)) | ticked
 
@@ -417,20 +423,20 @@ def keep_slot() -> None:
 
 def render_topbar():
     """Brand, the three views, the Advanced switch and one menu, in a single row."""
-    brand, nav, mode, menu = st.columns([1.6, 5.9, 2, 1.3])
+    brand, nav, mode, menu = st.columns([1.6, 5.5, 1.85, 1.85])
     brand.markdown('<div class="brand hs-row">Hydro<span>Swift</span></div>', unsafe_allow_html=True)
     if st.session_state.get("main_view") not in VIEWS:
         st.session_state["main_view"] = VIEW_FIND
     view = nav.radio("View", VIEWS, key="main_view", horizontal=True, label_visibility="collapsed")
     advanced = mode.toggle("Advanced", key="advanced", help="Command console and source log, docked at the bottom.")
-    with menu.popover("Menu", use_container_width=True):
+    with menu.popover("Preferences", use_container_width=True):
         dark = st.toggle("Dark mode", key="dark")
         with st.expander("Help"):
             st.markdown(
-                "1. **Search**: choose a river basin, state or keyword, a variable and years, then press **Search**.\n"
+                "1. **Search**: choose a river basin, state or keyword, a variable and dates, then press **Search**.\n"
                 "2. **Select**: tick stations in the table; the map beside it shows where they are.\n"
-                "3. **Download**: press **Download** above the table. **Options** sets format, folder and size estimate.\n"
-                "4. **Analyse**: time series, data quality, comparison, monthly pattern, warning/danger exceedance, "
+                "3. **Download**: press **Download** below the table. It asks where to save. **Options** sets the format and size estimate.\n"
+                "4. **Analysis**: load earlier downloads, then time series, data quality, comparison, monthly pattern, warning/danger exceedance, "
                 "flow duration, rating curve, rainfall and groundwater.\n"
                 "5. **Reservoirs**: live storage for the major CWC-monitored reservoirs.\n"
                 "6. **Advanced**: a terminal panel at the bottom with a `hyswift` command console and the source log."
@@ -465,7 +471,7 @@ def render_search_bar():
     if st.session_state.get("boundary_mode") not in modes:
         st.session_state["boundary_mode"] = modes[0]
 
-    c_mode, c_place, c_var, c_from, c_to, c_src, c_go = st.columns([1.9, 2.1, 1.9, 1, 1, 1.4, 1.5])
+    c_mode, c_place, c_var, c_from, c_to, c_src, c_go = st.columns([1.65, 1.85, 1.95, 1.3, 1.3, 1.15, 1.3])
     with c_mode:
         st.markdown('<span class="hs-row-mark"></span>', unsafe_allow_html=True)
         boundary_mode = st.selectbox("Search by", modes, key="boundary_mode")
@@ -489,27 +495,31 @@ def render_search_bar():
             custom_loc = st.text_input("Location keyword", key="sb_custom", placeholder="e.g. Bangalore, Ganga")
 
     with c_var:
-        var_choice = st.selectbox("Variable", STANDARD_VARIABLES, key="sb_variable")
-        if var_choice == "Custom...":
+        var_choice = st.selectbox(
+            "Data", STANDARD_VARIABLES, key="sb_variable",
+            help="Water quality (including suspended sediment) comes from NWDP only. "
+                 "India-WRIS lists groundwater by district: every CGWB well in it.")
+        if var_choice == CUSTOM:
             query_var = st.text_input("Variable keyword", key="sb_custom_var", placeholder="e.g. sediment")
         else:
-            query_var = "" if var_choice == "All Variables" else var_choice
+            query_var = "" if var_choice == ALL_DATA else var_choice
 
-    this_year = date.today().year
-    start_year = c_from.number_input("From", min_value=1900, max_value=this_year, step=1, key="sb_start")
-    end_year = c_to.number_input("To", min_value=1900, max_value=this_year, step=1, key="sb_end")
-    period = (str(int(start_year)), str(int(end_year)))
-    bad_period = start_year > end_year
+    # the end of this year, so that a whole current year can still be asked for
+    limits = {"min_value": FIRST_DATE, "max_value": date(date.today().year, 12, 31), "format": "YYYY-MM-DD"}
+    start = c_from.date_input("From", key="sb_start", **limits)
+    end = c_to.date_input("To", key="sb_end", **limits)
+    missing = start is None or end is None  # a date box can be cleared
+    period = None if missing else (start.isoformat(), end.isoformat())
+    bad_period = missing or start > end
 
     with c_src:
         st.markdown('<div class="field-label">Sources</div>', unsafe_allow_html=True)
         on = sum(bool(st.session_state.get(k)) for k in ("src_cwc", "src_wris", "src_nwdp"))
         with st.popover(f"{on} of 3", use_container_width=True):
-            st.checkbox("CWC Flood Forecasting (FFS)", key="src_cwc", help="Telemetry stage and rating-curve discharge")
-            st.checkbox("India-WRIS OpenAPI 3.0", key="src_wris", help="Official India-WRIS REST API")
             st.checkbox("NWDP Open Data", key="src_nwdp", help="Rainfall, groundwater and other open datasets")
-    sources = [name for name, key in (("CWC", "src_cwc"), ("WRIS", "src_wris"), ("NWDP", "src_nwdp"))
-               if st.session_state.get(key)]
+            st.checkbox("India-WRIS OpenAPI 3.0", key="src_wris", help="Official India-WRIS REST API")
+            st.checkbox("CWC Flood Forecasting (FFS)", key="src_cwc", help="Telemetry stage and rating-curve discharge")
+    sources = [name for name in SOURCE_ORDER if st.session_state.get(f"src_{name.lower()}")]
 
     with c_go:
         st.markdown('<div class="field-label">&nbsp;</div>', unsafe_allow_html=True)
@@ -519,7 +529,7 @@ def render_search_bar():
     with message:
         keep_slot()
     if bad_period:
-        message.error("The From year is after the To year.")
+        message.error("Pick both dates." if missing else "The From date is after the To date.")
     if clicked and not sources:
         message.error("Turn on at least one data source.")
     elif clicked:
@@ -533,7 +543,8 @@ def render_search_bar():
             st.session_state["catalog"] = cat
             record(st.session_state, search_command(query_var, custom_loc, b_filter, s_filter, sources, period),
                    f"{len(cat)} rows (search bar)")
-            st.session_state.update(selected=set(), editor_base=None, run=None, tidy=None,
+            # "tidy" is left alone: Analysis keeps its data until another download or load replaces it
+            st.session_state.update(selected=set(), editor_base=None, run=None,
                                     last_download=None, estimate=None)
             st.rerun()
         except Exception as e:
@@ -546,19 +557,18 @@ def render_status(slot, cat, advanced: bool) -> None:
     if cat is None:
         return
     count = len(st.session_state["selected"])
-    lines = source_status_lines(cat)
-    icons = {"ok": "✓", "partial": "!", "failed": "✗"}
+    short = [x for x in source_status_lines(cat) if x["level"] != "ok"]
     pills = [f'<span class="metric-pill">Found <b>{len(cat):,}</b></span>',
              f'<span class="metric-pill">Selected <b>{count:,}</b></span>']
-    pills += [f'<span class="metric-pill">{icons[x["level"]]} {x["text"]}</span>' for x in lines]
     tidy = st.session_state.get("tidy")
     if tidy is not None and not tidy.empty:
-        pills.append(f'<span class="metric-pill">Records <b>{len(tidy):,}</b></span>')
+        pills.append(f'<span class="metric-pill">In Analysis <b>{len(tidy):,}</b> readings</span>')
     with slot.container():
         st.markdown(" ".join(pills), unsafe_allow_html=True)
-        if any(x["level"] != "ok" for x in lines):
+        if short:
             where = "the Source log below" if advanced else "Advanced mode (Source log)"
-            st.warning(f"Some sources failed or are partial, so results are incomplete. See {where}.")
+            names = ", ".join(x["text"] for x in short)
+            st.warning(f"Results are incomplete ({names}). See {where}.")
 
 
 def render_map(cat, dark: bool) -> None:
@@ -630,32 +640,45 @@ def render_download_bar(slot, cat, period, bad_period) -> None:
     busy = st.session_state.get("job") is not None
 
     def begin():
+        if st.session_state.get("job") is not None:  # a second click made while the folder window was open
+            return
+        folder, note = ask_destination(st.session_state.get("dest_input"),
+                                       st.get_option("server.address") in LOCAL_ADDRESSES)
+        if folder is None:  # cancelled: download nothing
+            return
+        st.session_state["dest_input"] = st.session_state["download_dir"] = folder
         rows = row_spec(cat, st.session_state["selected"])
         record(st.session_state, f"get --rows {rows} --period {':'.join(period)}", "(Download button)")
-        start_download(pick_rows(cat, st.session_state["selected"]), period=period,
-                       output_dir=st.session_state.get("dest_input") or "output",
+        start_download(pick_rows(cat, st.session_state["selected"]), period=period, output_dir=folder,
                        export_format=st.session_state.get("export_format", "csv"))
+        st.session_state["job"].note = note
 
     if "dest_input" not in st.session_state:
         st.session_state["dest_input"] = st.session_state["download_dir"]
+
+    def browse():
+        try:
+            chosen = choose_folder(start=st.session_state["dest_input"] or "output", title="Select download folder")
+        except DesktopError:
+            return  # the path can still be typed
+        if chosen:
+            st.session_state["dest_input"] = chosen
 
     with slot:
         main_col, options_col = st.columns([3, 2])
         # a callback, not "if clicked": the job must start exactly once
         main_col.button(f"Download ({count})", disabled=count == 0 or busy or bad_period, type="primary",
-                        use_container_width=True, on_click=begin)
+                        use_container_width=True, on_click=begin)  # no help=: 1.32 then ignores the width
         with options_col.popover("Options", use_container_width=True):
             st.selectbox("Format", ["csv", "parquet", "gpkg", "json"], key="export_format",
                          help="Station files are saved as CSV; other formats add one combined file.")
-            st.text_input("Download folder", key="dest_input")
-            st.session_state["download_dir"] = st.session_state["dest_input"]
-
-            def browse():
-                chosen = choose_folder(start=st.session_state["dest_input"], title="Select download folder")
-                if chosen:
-                    st.session_state["dest_input"] = chosen
-
-            st.button("Browse…", on_click=browse, use_container_width=True)
+            folder = st.text_input("Download folder", key="dest_input",
+                                   help="Download opens a folder window starting here. If the dashboard cannot "
+                                        "show one, files go straight here.")
+            st.session_state["download_dir"] = folder or "output"
+            # the window would open on the computer running the dashboard, so only offer it there
+            if st.get_option("server.address") in LOCAL_ADDRESSES:
+                st.button("Browse…", on_click=browse, use_container_width=True, key="dest_browse")
             est_clicked = st.button("Estimate size", disabled=count == 0 or busy, use_container_width=True)
             if est_clicked:
                 try:
@@ -663,7 +686,7 @@ def render_download_bar(slot, cat, period, bad_period) -> None:
                         est = hs.estimate(pick_rows(cat, selected))
                     known = pd.to_numeric(est["EstRecords"], errors="coerce")
                     text = (f"{int(known.sum()):,} records reported for {int(known.notna().sum())} items "
-                            "(whole datasets, before the year filter)")
+                            "(whole datasets, before the date filter)")
                     if known.isna().any():
                         text += f"; size unknown for {int(known.isna().sum())} items"
                     st.session_state["estimate"] = (frozenset(selected), text + ".")
@@ -677,7 +700,8 @@ def render_download_bar(slot, cat, period, bad_period) -> None:
                 out.parent.mkdir(parents=True, exist_ok=True)
                 hs.save_catalog(cat, out)
                 st.success(f"Saved to `{out}`")
-        if count and any(src == "WRIS" for src, _ in selected) and period[1] > period[0]:
+        long_range = bool(period) and (date.fromisoformat(period[1]) - date.fromisoformat(period[0])).days > 366
+        if count and long_range and any(src == "WRIS" for src, _ in selected):
             st.caption("India-WRIS is slow over several years: one station can take minutes.")
 
 
@@ -693,8 +717,107 @@ def render_activity():
     return None
 
 
+def render_loader(expanded: bool) -> None:
+    """Pick files saved by earlier downloads and put them in the Analysis view."""
+    with st.expander("Load earlier downloads", expanded=expanded):
+        if st.get_option("server.address") not in LOCAL_ADDRESSES:
+            st.info("Loading from a folder is off because this dashboard is reachable from other machines. "
+                    "Start it with `hyswift-gui`, or add `--server.address=localhost` to `streamlit run`.")
+            return
+        if "load_folder" not in st.session_state:
+            st.session_state["load_folder"] = st.session_state["download_dir"]
+
+        def browse():
+            try:
+                chosen = choose_folder(start=st.session_state["load_folder"],
+                                       title="Select a HydroSwift download folder")
+            except DesktopError:
+                return  # the path can still be typed
+            if chosen:
+                st.session_state["load_folder"] = chosen
+
+        path_col, browse_col = st.columns([8, 2])
+        folder = path_col.text_input("Download folder (the one holding manifest.json)", key="load_folder")
+        browse_col.markdown('<div class="field-label">&nbsp;</div>', unsafe_allow_html=True)
+        browse_col.button("Browse…", on_click=browse, use_container_width=True, key="load_browse")
+        try:
+            items, notes = saved_items(folder or ".")
+        except OSError as e:
+            st.error(f"Could not read the folder: {e}")
+            return
+        for note in notes:
+            st.caption(note)
+        if items.empty:
+            st.info("No downloaded files to load here.")
+            return
+
+        tick_all = st.checkbox(f"Tick all {len(items)} files", key="load_all")
+        view = pd.DataFrame({
+            "Select": tick_all,
+            "Source": items["source"],
+            "Station / dataset": items["title"],
+            "Dates asked for": [period_label(a, b) for a, b in zip(items["req_start"], items["req_end"])],
+            "Readings": items["records"],
+            "Downloaded": items["downloaded"],
+            "Note": np.where(items["complete"].eq(False), "incomplete", ""),
+        })
+        # the key changes with the rows, so old ticks never land on other files
+        key = f"load_editor_{hash(tuple(items['path']))}_{tick_all}"
+        edited = st.data_editor(view, key=key, hide_index=True, use_container_width=True, height=TABLE_HEIGHT,
+                                disabled=[c for c in view.columns if c != "Select"],
+                                column_config={"Select": st.column_config.CheckboxColumn("Select", width="small")})
+        chosen = items[edited["Select"].to_numpy(dtype=bool)]
+        readings = int(chosen["records"].fillna(0).sum())
+        if readings > LARGE_LOAD:
+            st.warning(f"{readings:,} readings are ticked. Loading this much makes every click in Analysis slow.")
+        if not st.button(f"Load {len(chosen)} file{'' if len(chosen) == 1 else 's'} ({readings:,} readings)", type="primary",
+                         disabled=chosen.empty or st.session_state.get("job") is not None):
+            return
+        try:
+            with st.spinner("Reading files…"):
+                tidy, overlap = load_saved(chosen)
+        except Exception as e:
+            st.error(f"Could not load these files: {e}")
+            return
+        if tidy.empty:
+            reasons = "; ".join(sorted({u["reason"] for u in tidy.attrs.get("unmapped", [])}))
+            st.error(f"Nothing could be read from these files. {reasons}")
+            return
+        message = f"Loaded {len(tidy):,} readings from {len(chosen)} file{'' if len(chosen) == 1 else 's'}."
+        if overlap:
+            message += f" {overlap:,} readings that also appear in a newer file were left out."
+        unread = tidy.attrs.get("unmapped", [])
+        if unread:
+            message += f" {len(unread)} files could not be read: {unread[0]['reason']}."
+        st.session_state.update(tidy=tidy, tidy_period=shared_period(chosen), run=None, load_report=message)
+        st.rerun()
+
+
+def render_analysis(dark: bool) -> None:
+    tidy = st.session_state.get("tidy")
+    empty = tidy is None or tidy.empty
+    loader = st.container()
+    with loader:
+        keep_slot()
+        if empty:
+            st.info("Nothing to analyse yet. Load an earlier download below, or in **Find & download** "
+                    "tick stations and press **Download**.")
+        elif st.session_state.get("load_report"):
+            st.caption(st.session_state["load_report"])
+        render_loader(expanded=empty)
+    charts = st.container()
+    with charts:
+        keep_slot()
+        if not empty:
+            try:
+                from hydroswift.gui import visualize
+                visualize.render(tidy, dark, period=st.session_state.get("tidy_period"))
+            except ImportError:
+                st.error("Plotting needs plotly: pip install hydroswift[gui]")
+
+
 def render_find(period, bad_period, advanced: bool, dark: bool):
-    """Search results: pick on the left, see where on the right, download above the table."""
+    """Search results: pick on the left, see where on the right, download below the table."""
     cat = st.session_state.get("catalog")
     status_slot = st.empty()
     progress = render_activity()
@@ -702,19 +825,19 @@ def render_find(period, bad_period, advanced: bool, dark: bool):
     left, right = st.columns([6, 5])
     with left:
         st.markdown('<span class="hs-workspace"></span>', unsafe_allow_html=True)
+        table_area = st.container()
+        with table_area:
+            if cat is None:
+                st.info("Choose a place and dates above, then press **Search**. "
+                        "Stations appear here to tick and download.")
+            elif cat.empty:
+                st.info("The search found nothing. Widen the place, variable or dates.")
+            else:
+                render_selection(cat)
         # a container, not st.empty: replacing the block on each run would close the Options popover
         bar_slot = st.container()
         with bar_slot:
             keep_slot()
-        table_area = st.container()
-        with table_area:
-            if cat is None:
-                st.info("Choose a place and years above, then press **Search**. "
-                        "Stations appear here to tick and download.")
-            elif cat.empty:
-                st.info("The search found nothing. Widen the place, variable or years.")
-            else:
-                render_selection(cat)
         if cat is not None and not cat.empty:
             render_download_bar(bar_slot, cat, period, bad_period)
     with right:
@@ -763,15 +886,7 @@ def main():
     elif view == VIEW_ANALYSE:
         with analyse_slot:
             progress = render_activity()
-            tidy = st.session_state.get("tidy")
-            if tidy is None or tidy.empty:
-                st.info("Nothing to analyse yet. In **Find & download**, tick stations and press **Download**.")
-            else:
-                try:
-                    from hydroswift.gui import visualize
-                    visualize.render(tidy, dark, period=st.session_state.get("tidy_period"))
-                except ImportError:
-                    st.error("Plotting needs plotly: pip install hydroswift[gui]")
+            render_analysis(dark)
     else:
         with find_slot:
             period, bad_period = render_search_bar()

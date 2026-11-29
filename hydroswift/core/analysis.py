@@ -8,12 +8,13 @@ from __future__ import annotations
 
 from typing import Optional
 
+import numpy as np
 import pandas as pd
 
 from .tidy import GAUGE_ZERO_FLAG
 
 SERIES_KEYS = ["source", "station_id", "station_name", "variable", "unit", "method"]
-SUMMED_VARIABLES = {"rainfall", "evaporation"}  # totals; everything else is averaged
+SUMMED_VARIABLES = {"rainfall", "evaporation", "evapotranspiration", "snowfall"}  # totals; everything else is averaged
 FREQUENCIES = {"daily": "D", "monthly": "MS", "annual": "YS"}
 
 
@@ -42,6 +43,54 @@ def screen(df: pd.DataFrame, *, gauge_zero: bool = True, spike_limit: Optional[f
     return mask
 
 
+# how to treat groundwater readings whose sign differs by provider or series
+GROUNDWATER_SIGNS = {"reported": "As reported", "depth": "All as depth (drop the minus sign)",
+                     "positive": "Positive readings only", "negative": "Negative readings only"}
+
+
+def mixed_sign_stations(df: pd.DataFrame) -> int:
+    """Stations whose groundwater readings are both positive and negative."""
+    gw = df[df["variable"] == "groundwater_level"]
+    if gw.empty:
+        return 0
+    value = pd.to_numeric(gw["value"], errors="coerce")
+    keys = [gw[c].astype("string").fillna("") for c in ("source", "station_id", "station_name")]
+    both = (value > 0).groupby(keys).any() & (value < 0).groupby(keys).any()
+    return int(both.sum())
+
+
+def groundwater_signs(df: pd.DataFrame, mode: str = "reported"):
+    """Apply one of GROUNDWATER_SIGNS; returns (data, readings changed, readings left out).
+
+    Only groundwater rows are touched. "depth" assumes every negative value is a depth
+    written with a minus sign; a true level above ground would be misread.
+    """
+    if mode not in GROUNDWATER_SIGNS:
+        raise ValueError(f"mode must be one of {list(GROUNDWATER_SIGNS)}")
+    gw = df["variable"] == "groundwater_level"
+    value = pd.to_numeric(df["value"], errors="coerce")
+    if mode == "depth":
+        negative = gw & (value < 0)
+        out = df.copy()
+        out.loc[negative, "value"] = -value[negative]
+        return out, int(negative.sum()), 0
+    if mode == "reported":
+        return df, 0, 0
+    drop = gw & (value < 0 if mode == "positive" else value > 0)
+    return df[~drop], 0, int(drop.sum())
+
+
+def _circular_mean(degrees: pd.Series) -> float:
+    """Mean direction in degrees (350 and 10 average to 0); NaN when directions cancel out."""
+    radians = np.radians(degrees.dropna())
+    if not len(radians):
+        return np.nan
+    east, north = np.sin(radians).mean(), np.cos(radians).mean()
+    if np.hypot(east, north) < 1e-9:
+        return np.nan
+    return float(round(np.degrees(np.arctan2(east, north)), 6) % 360)
+
+
 def summary(df: pd.DataFrame) -> pd.DataFrame:
     """One row per series: record period, completeness by day, longest gap and statistics."""
     rows = []
@@ -50,13 +99,14 @@ def summary(df: pd.DataFrame) -> pd.DataFrame:
         days = pd.DatetimeIndex(times.dt.normalize().unique()).sort_values()
         span = (days[-1] - days[0]).days + 1
         gaps = pd.Series(days).diff().dt.days.dropna() - 1
+        circular = keys[3] == "wind_direction"
         rows.append({
             **dict(zip(SERIES_KEYS, keys)),
             "readings": len(group), "start": times.iloc[0], "end": times.iloc[-1],
             "days_with_data": len(days), "completeness_pct_of_record": round(100 * len(days) / span, 1),
             "longest_gap_days": int(gaps.max()) if len(gaps) else 0,
             "min": values.min(), "p10": values.quantile(0.10), "median": values.median(),
-            "mean": values.mean(), "p90": values.quantile(0.90), "max": values.max(),
+            "mean": _circular_mean(values) if circular else values.mean(), "p90": values.quantile(0.90), "max": values.max(),
             "total": values.sum() if keys[3] in SUMMED_VARIABLES else None,
             "gauge_zero_readings": int(screen(group).sum()),
         })
@@ -97,7 +147,8 @@ def resample(df: pd.DataFrame, freq: str = "daily") -> pd.DataFrame:
         how = "sum" if keys[3] in SUMMED_VARIABLES else "mean"
         indexed = group.set_index("time")["value"]
         buckets = indexed.resample(FREQUENCIES[freq])
-        out = pd.DataFrame({"value": buckets.agg(how), "readings": buckets.count(),
+        average = _circular_mean if keys[3] == "wind_direction" else how
+        out = pd.DataFrame({"value": buckets.agg(average), "readings": buckets.count(),
                             "days_with_data": indexed.resample("D").count().gt(0)
                             .resample(FREQUENCIES[freq]).sum()})
         out = out[out["readings"] > 0].reset_index()

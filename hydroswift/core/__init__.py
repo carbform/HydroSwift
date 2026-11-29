@@ -33,10 +33,10 @@ from .outputs import (
     map_data,
     HydroMap,
 )
+from .categories import STANDARD_VARIABLES, data_category
 from .boundaries import (
     INDIAN_BASINS,
     INDIAN_STATES,
-    STANDARD_VARIABLES,
     canonical_basin,
     get_basin_bounds,
     get_basins_for_state,

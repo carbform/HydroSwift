@@ -3,8 +3,15 @@ import requests
 import json
 from typing import Optional
 
+# most rows one download keeps (about 57 station-years of hourly readings)
+DEFAULT_MAX_RECORDS = 500_000
+PAGE_ATTEMPTS = 3
+
+
 class NwdpClient:
     """API client for NWDP CKAN DataStore."""
+
+    retry_wait = 2.0  # seconds (times the attempt number) between tries for a page
 
     BASE = "https://nwdp.nwic.gov.in"
     SEARCH_API = f"{BASE}/api/3/action/package_search"
@@ -140,16 +147,38 @@ class NwdpClient:
             pass
         return None
 
+    def _page(self, params: dict) -> dict:
+        """One DataStore page; a dropped connection is retried before giving up."""
+        for attempt in range(1, PAGE_ATTEMPTS + 1):
+            try:
+                r = self.session.get(self.DATASTORE_API, params=params, timeout=40)
+                if r.status_code != 200:
+                    raise RuntimeError(f"HTTP {r.status_code}: {r.text[:200]}")
+                data = r.json()
+                if not data.get("success"):
+                    raise RuntimeError(f"API error: {data.get('error')}")
+                return data["result"]
+            except Exception:
+                if attempt == PAGE_ATTEMPTS:
+                    raise
+                time.sleep(self.retry_wait * attempt)
+
     def fetch_records(self, resource_id: str, filters: dict = None, limit: int = 10000,
-                      max_records: Optional[int] = 50000, progress=None, cancel=None) -> list[dict]:
-        """Fetch DataStore records up to ``max_records`` (default 50,000 for responsive downloads).
-        Outcome is left in ``self.last_fetch``. Pass ``max_records=None`` for full unbounded retrieval.
+                      max_records: Optional[int] = DEFAULT_MAX_RECORDS, progress=None, cancel=None,
+                      keep=None) -> list[dict]:
+        """Read a DataStore resource page by page and return the rows wanted.
+
+        ``keep(batch) -> batch`` selects rows from each page (the portal cannot filter by
+        date). ``max_records`` limits the rows *kept*, not the rows read, so a filter
+        sees the whole resource unless that many rows already match. ``None`` removes
+        the limit. Outcome is left in ``self.last_fetch``.
 
         ``progress(read, total)`` is called after each page; if the
         ``cancel`` event is set the loop stops and the result is marked incomplete.
         """
         records = []
         offset = 0
+        over_limit = False
         status = {
             "endpoint": self.DATASTORE_API,
             "resource_id": resource_id,
@@ -164,27 +193,24 @@ class NwdpClient:
                 params = {"resource_id": resource_id, "limit": limit, "offset": offset}
                 if filters:
                     params["filters"] = json.dumps(filters)
-                r = self.session.get(self.DATASTORE_API, params=params, timeout=25)
-                if r.status_code != 200:
-                    raise RuntimeError(f"HTTP {r.status_code}: {r.text[:200]}")
-                data = r.json()
-                if not data.get("success"):
-                    raise RuntimeError(f"API error: {data.get('error')}")
-                result = data["result"]
+                result = self._page(params)
                 if result.get("total") is not None:
                     status["records_reported"] = result["total"]
                 batch = result.get("records", [])
                 if not batch:
                     break
-                records.extend(batch)
+                records.extend(keep(batch) if keep else batch)
                 offset += len(batch)
                 if progress:
-                    progress(len(records), status["records_reported"])
+                    progress(offset, status["records_reported"])
                 if cancel is not None and cancel.is_set():
                     status["cancelled"] = True
                     raise RuntimeError("cancelled by user")
-                if max_records is not None and len(records) >= max_records:
+                total = status["records_reported"]
+                more = len(batch) >= limit and (total is None or offset < total)
+                if max_records is not None and (len(records) > max_records or (len(records) == max_records and more)):
                     records = records[:max_records]
+                    over_limit = True
                     break
                 if len(batch) < limit:
                     break
@@ -192,10 +218,16 @@ class NwdpClient:
             status["ok"] = False
             status["complete"] = False
             status["error"] = str(e)
-        status["records_read"] = len(records)
+        status["records_read"] = offset
+        status["records_kept"] = len(records)
         rep = status["records_reported"]
-        if status["ok"] and rep is not None and len(records) < rep:
+        if status["ok"] and over_limit:
             status["complete"] = False
-            status["error"] = f"capped: read {len(records):,} of {rep:,} records (max_records={max_records:,})"
+            status["error"] = (f"stopped at the {max_records:,}-row limit after reading {offset:,}"
+                               + (f" of {rep:,}" if rep is not None else "")
+                               + " records; ask for fewer dates, or use max_records=None in hs.fetch")
+        elif status["ok"] and rep is not None and offset < rep:
+            status["complete"] = False
+            status["error"] = f"incomplete: the portal returned {offset:,} of {rep:,} records"
         self.last_fetch = status
         return records

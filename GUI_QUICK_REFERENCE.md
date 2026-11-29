@@ -19,23 +19,25 @@ Launches automatically in your browser at `http://localhost:8501`.
 | Control | Purpose |
 | :--- | :--- |
 | **Find & download** | Search row, station table and map on one screen. |
-| **Analyse** | Analyses of the downloaded data. |
+| **Analysis** | Analyses of downloaded data, including earlier downloads loaded from their folder. |
 | **Reservoirs** | CWC RSMS storage bulletin and map. |
 | **Advanced** | Terminal panel at the bottom: `hyswift` console (localhost only) and source log. |
-| **Menu** | Dark mode, help, about and disclaimer. |
+| **Preferences** | Dark mode, help, about and disclaimer. |
 
 ## 🗺️ Workflow
 
-1. Choose place, variable and years, then **Search**.
+1. Choose place, **Data** (River, Reservoir, Groundwater, Water quality, Rainfall, Weather or Custom) and From/To dates, then **Search**.
 2. Tick stations in the table.
-3. **Download (n)**; use **Options** for format and folder.
-4. **Open in Analyse →**.
+3. **Download (n)** and pick the folder; use **Options** for the format.
+4. **Open in Analysis →**.
 
 ---
 
-## 📊 Analyses (Analyse view)
+## 📊 Analyses (Analysis view)
 
 Time series · Summary & data quality · Compare stations · Monthly pattern · Warning & danger exceedance · Flow duration curve · Rating curve · Rainfall · Groundwater.
+
+**Filter data** applies to all of them: gauge-zero readings, spikes, and groundwater signs (as reported, all as depth, positive only, negative only). Downloaded files are not changed.
 
 ---
 

@@ -8,24 +8,20 @@ import pandas as pd
 import pytest
 
 from hydroswift.core.boundaries import (
-    STANDARD_VARIABLES,
     get_basin_bounds,
     load_basin_geojson,
     load_india_boundary_geojson,
     load_aquifers_geojson,
 )
+from hydroswift.core.categories import STANDARD_VARIABLES
 from hydroswift.core.mapping import create_map
 from hydroswift.gui.desktop import choose_folder
 
 
-def test_standard_variables_contains_key_types():
-    assert "All Variables" in STANDARD_VARIABLES
-    assert "Water level" in STANDARD_VARIABLES
-    assert "Discharge" in STANDARD_VARIABLES
-    assert "Rainfall" in STANDARD_VARIABLES
-    assert "Groundwater level" in STANDARD_VARIABLES
-    assert "Reservoir storage" in STANDARD_VARIABLES
-    assert "Custom..." in STANDARD_VARIABLES
+def test_standard_variables_are_data_categories():
+    assert STANDARD_VARIABLES[0] == "All data" and STANDARD_VARIABLES[-1] == "Custom..."
+    for label in ("River data", "Groundwater data", "Water quality data", "Reservoir data", "Rainfall data"):
+        assert label in STANDARD_VARIABLES
 
 
 def test_get_basin_bounds_returns_valid_coords():
@@ -127,3 +123,30 @@ def test_choose_folder_mock(tmp_path):
         mock_run.return_value = MagicMock(returncode=0, stdout=str(tmp_path) + "\n")
         chosen = choose_folder(start=tmp_path)
         assert chosen == str(tmp_path)
+
+
+def test_download_destination(monkeypatch, tmp_path):
+    from hydroswift.gui import desktop
+
+    monkeypatch.setattr(desktop, "choose_folder", lambda **kw: str(tmp_path))
+    assert desktop.ask_destination("output", local=True) == (str(tmp_path), None)
+    # reached from another computer: no dialog on the server, the set folder is used
+    assert desktop.ask_destination("data", local=False) == ("data", None)
+
+    monkeypatch.setattr(desktop, "choose_folder", lambda **kw: None)
+    assert desktop.ask_destination("output", local=True) == (None, None)  # cancelled
+
+    def no_window(**kw):
+        raise desktop.DesktopError("no display")
+
+    monkeypatch.setattr(desktop, "choose_folder", no_window)
+    folder, note = desktop.ask_destination("", local=True)
+    assert folder == "output" and "Options" in note
+
+
+def test_a_forgotten_dialog_is_not_followed_by_a_second_one(tmp_path):
+    import subprocess
+
+    with patch("subprocess.run", side_effect=subprocess.TimeoutExpired("dialog", 1)) as run:
+        assert choose_folder(start=tmp_path) is None
+    assert run.call_count == 1

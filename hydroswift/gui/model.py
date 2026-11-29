@@ -3,18 +3,61 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Iterable, List, Optional
 
 import pandas as pd
 
+from hydroswift.core.boundaries import INDIAN_BASINS, INDIAN_STATES
+
 # Columns shown in the Review table, in order: (catalog column, header)
 REVIEW_COLUMNS = [
-    ("Source", "Source"), ("Title", "Title / station"), ("Location", "Location"),
+    ("Source", "Source"), ("Title", "Title / station"), ("Place", "Location"),
     ("Variable", "Variable"), ("Resolution", "Resolution"), ("Coverage", "Coverage"),
     ("Provider", "Provider"), ("MatchedOn", "Matched on"), ("Inferred", "Not stated by source"),
-    ("EstRecords", "Est. records"), ("ID", "ID"),
+    ("EstRecords", "Est. records"),
 ]
+
+# the order sources are searched, listed and shown in the dashboard
+SOURCE_ORDER = ("NWDP", "WRIS", "CWC")
+
+
+def _plain(text) -> str:
+    return " ".join(str(text).replace("_", " ").replace("&", " and ").split()).lower()
+
+
+def _named(text: str, names) -> List[str]:
+    """Which of *names* occur as whole words in *text*.
+
+    Longest first, each match taken out, so "Tapi to Tadri" is not also read as "Tapi".
+    """
+    found = []
+    for name in sorted(names, key=len, reverse=True):
+        text, hits = re.subn(rf"(?<![a-z]){re.escape(_plain(name))}(?![a-z])", " ", text)
+        if hits:
+            found.append(name)
+    return found
+
+
+def place_text(row) -> str:
+    """Where a result is.
+
+    NWDP's catalogue gives no location, only the organisation, so use the state or basin
+    that the dataset title names. Blank when it names none.
+    """
+    location = row.get("Location")
+    location = "" if location is None or pd.isna(location) else str(location)
+    if row.get("Source") != "NWDP":
+        return location
+    organisation = _plain(row.get("Provider") or location)
+    title = _plain(row.get("Title", ""))
+    # without the organisation, so "B B M Board, Chandigarh" does not put its data in Chandigarh
+    rest = title.replace(organisation, " ") if organisation else title
+    found = _named(rest, INDIAN_STATES + INDIAN_BASINS)
+    if not found:  # a state department's data is that state's
+        found = [s for s in INDIAN_STATES if organisation.startswith(_plain(s))]
+    return ", ".join(dict.fromkeys(found))
 
 
 def coverage_text(row) -> str:
@@ -26,6 +69,8 @@ def coverage_text(row) -> str:
 
 def review_value(df: pd.DataFrame, i, col: str) -> str:
     """Display text for one cell; missing values are blank, never the word 'None'."""
+    if col == "Place":
+        return place_text(df.loc[i])
     if col == "Coverage":
         return coverage_text(df.loc[i])
     if col not in df.columns:
@@ -108,7 +153,9 @@ def summarise_fetch(run: pd.DataFrame) -> str:
     order = ["saved", "skipped", "empty", "cancelled", "error"]
     parts = [f"{counts[k]} {k}" for k in order if k in counts]
     rows = int(pd.to_numeric(run.get("records"), errors="coerce").fillna(0).sum()) if len(run) else 0
-    return f"{len(run)} items: " + ", ".join(parts) + f"; {rows:,} records"
+    text = f"{len(run)} item{'' if len(run) == 1 else 's'}: " + ", ".join(parts) + f"; {rows:,} records"
+    short = int(run["complete"].eq(False).sum()) if "complete" in run.columns else 0
+    return text + (f". {short} cut short (see Details)" if short else "")
 
 
 def progress_text(event: dict) -> str:
@@ -166,3 +213,139 @@ def update_manifest(path, run: pd.DataFrame) -> None:
     doc["items"] = json.loads(run.to_json(orient="records"))  # NaN becomes null
     doc["note"] = "combined with the earlier run of this download after a retry"
     file.write_text(json.dumps(doc, indent=2))
+
+
+SAVED_COLUMNS = ["source", "id", "title", "status", "path", "records", "req_start", "req_end",
+                 "complete", "downloaded", "order", "endpoint", "dataset", "windowed"]
+
+
+def _saved_path(recorded: str, folder: Path, output_dir) -> Optional[Path]:
+    """Where a manifest's file is now.
+
+    Manifests record paths relative to wherever the download ran (``output/cwc/…``), so the
+    part below the download folder is looked up next to the manifest first. That also finds
+    files in a folder that was since moved.
+    """
+    path = Path(recorded)
+    if output_dir is not None:
+        try:
+            beside = folder / path.relative_to(output_dir)
+            if beside.is_file():
+                return beside.resolve()
+        except ValueError:
+            pass
+    return path.resolve() if path.is_absolute() and path.is_file() else None
+
+
+def saved_items(folder):
+    """Files that the manifests in *folder* list as saved: one row per file, and notes.
+
+    All manifests are read, not only the newest. A file listed by several runs appears once,
+    described by the run that last wrote it.
+    """
+    from hydroswift.core.tidy import wrong_groundwater_file
+
+    folder = Path(folder).expanduser()
+    notes: List[str] = []
+    if not folder.is_dir():
+        return pd.DataFrame(columns=SAVED_COLUMNS), [f"`{folder}` is not a folder."]
+    manifests = []
+    for file in folder.glob("manifest*.json"):
+        try:
+            doc = json.loads(file.read_text())
+            manifests.append((str(doc.get("created", "")), file.stat().st_mtime, doc))
+        except (ValueError, OSError, AttributeError):
+            notes.append(f"{file.name} could not be read.")
+    if not manifests:
+        return pd.DataFrame(columns=SAVED_COLUMNS), notes + [
+            "No manifest*.json here. Pick the folder you downloaded into, not a folder inside it."]
+
+    found: dict = {}
+    missing, unmarked, groundwater = set(), set(), set()
+    for order, (created, _, doc) in enumerate(sorted(manifests, key=lambda m: m[:2])):
+        output_dir = (doc.get("options") or {}).get("output_dir")
+        for item in doc.get("items", []):
+            if item.get("status") not in ("saved", "skipped") or not item.get("path"):
+                continue
+            path = _saved_path(item["path"], folder, output_dir)
+            if path is None:
+                missing.add(item["path"])
+                continue
+            # a "skipped" run reused the file, so it does not replace the run that wrote it
+            if item["status"] == "skipped" and str(path) in found:
+                continue
+            # same rule as resume: such files were saved before rows were filtered by station
+            if item.get("source") == "WRIS" and item.get("complete") is None:
+                unmarked.add(str(path))
+                found.pop(str(path), None)
+                continue
+            unmarked.discard(str(path))
+            if wrong_groundwater_file(item):
+                groundwater.add(str(path))
+                found.pop(str(path), None)
+                continue
+            groundwater.discard(str(path))
+            found[str(path)] = {**{c: item.get(c) for c in SAVED_COLUMNS}, "status": "saved",
+                                "path": str(path), "downloaded": created[:10], "order": order}
+    if missing:
+        notes.append(f"{len(missing)} listed files are no longer there.")
+    if unmarked:
+        notes.append(f"{len(unmarked)} India-WRIS files from an older version are left out: they may hold other "
+                     "stations' readings or only part of the data. Download them again to use them.")
+    if groundwater:
+        notes.append(f"{len(groundwater)} India-WRIS groundwater files are left out: an older version saved river "
+                     "water levels under that name. Download them again.")
+    paged = sum(1 for it in found.values() if it.get("source") == "WRIS" and it.get("windowed") is not True)
+    if paged:
+        notes.append(f"{paged} India-WRIS files from an older version may be missing readings or repeat them. "
+                     "They are listed; download them again for complete data.")
+    items = pd.DataFrame(list(found.values()), columns=SAVED_COLUMNS)
+    items["records"] = pd.to_numeric(items["records"], errors="coerce")
+    return items.sort_values(["title", "source", "order"], kind="stable").reset_index(drop=True), notes
+
+
+def load_saved(items: pd.DataFrame):
+    """Tidy data for rows of :func:`saved_items`, and how many overlapping readings were dropped.
+
+    Two files can cover the same station and dates (different periods asked for). The reading
+    from the newer file is kept. Repeats inside one file are left as the source sent them.
+    """
+    from hydroswift.core.tidy import load
+
+    tidy = load(items)
+    if tidy.empty:
+        return tidy, 0
+    rank = tidy["file"].map({str(Path(p)): o for p, o in zip(items["path"], items["order"])})
+    # a second sort key, so two files written by the same run are told apart too
+    rank = rank * len(items) + tidy["file"].map({str(Path(p)): i for i, p in enumerate(items["path"])})
+    keys = tidy[["source", "station_id", "station_name", "variable", "time"]]
+    group = keys.fillna({"station_id": "", "station_name": ""}).groupby(list(keys.columns), sort=False).ngroup()
+    keep = rank == rank.groupby(group).transform("max")
+    out = tidy[keep].reset_index(drop=True)
+    out.attrs.update(tidy.attrs)
+    return out, int((~keep).sum())
+
+
+def period_label(start, end) -> str:
+    """Dates a download asked for, as years when they are whole years; "all" when unlimited."""
+    first = str(start) if pd.notna(start) and start else ""
+    last = str(end) if pd.notna(end) and end else ""
+    if not first and not last:
+        return "all"
+    if (not first or first.endswith("-01-01")) and (not last or last.endswith("-12-31")):
+        first, last = first[:4], last[:4]
+    return f"{first or '…'} to {last or '…'}"
+
+
+def shared_period(items: pd.DataFrame):
+    """``(start, end)`` when every file was asked for the same dates, else None.
+
+    Completeness is measured against this window, so a mix of windows has none.
+    """
+    pairs = set(zip(items["req_start"], items["req_end"]))
+    if len(pairs) != 1:
+        return None
+    start, end = pairs.pop()
+    if not (isinstance(start, str) and isinstance(end, str)):
+        return None
+    return start, end

@@ -11,11 +11,19 @@ python -m pip install --upgrade pip
 python -m pip install -e .
 ```
 
-If you want the optional plotting and geospatial extras as well:
+The web dashboard needs the `gui` extra:
 
 ```bash
-python -m pip install -e .[all]
+python -m pip install -e ".[gui]"
 ```
+
+For everything (dashboard, geospatial and terminal extras):
+
+```bash
+python -m pip install -e ".[all]"
+```
+
+Python 3.9 or newer is required. `hyswift rsms backfill` also needs the `pdftotext` program.
 
 ### Verify the install
 

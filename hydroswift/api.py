@@ -19,6 +19,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from .sources.nwdp.client import DEFAULT_MAX_RECORDS
+
 PYTHON_HELP_TEXT = """HydroSwift Python API
 
 Find -> Review -> Get -> Use
@@ -57,7 +59,7 @@ def cli_help():
 
 def fetch(table, *, output_dir="output", period=None, start_date=None, end_date=None,
           format="csv", overwrite=False, rc_discharge=True, resume=True,
-          progress=None, cancel=None, quiet=True, max_records: Optional[int] = 50000,
+          progress=None, cancel=None, quiet=True, max_records: Optional[int] = DEFAULT_MAX_RECORDS,
           workers: int = 4):
     """Download every row of a catalog table returned by :func:`search`.
 
@@ -78,6 +80,9 @@ def fetch(table, *, output_dir="output", period=None, start_date=None, end_date=
         Reuse files recorded in an earlier manifest for the same ID and requested range.
     progress : callable(event: dict), optional
     cancel : threading.Event, optional
+    max_records : int or None
+        Most NWDP rows kept per item, counted after the date filter (the whole dataset
+        is read to apply it). An item that reaches it is marked incomplete. None = no limit.
 
     Returns
     -------

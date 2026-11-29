@@ -6,6 +6,7 @@ from unittest.mock import MagicMock
 
 import pandas as pd
 import pytest
+import random
 import requests
 
 from hydroswift.core import engine
@@ -33,7 +34,7 @@ def _client(*replies):
     queue = list(replies)
 
     def post(url, params, timeout):
-        item = queue.pop(0)
+        item = queue.pop(0) if queue else _reply([], code=500, message="No data found for the given criteria.")
         if isinstance(item, Exception):
             raise item
         return item
@@ -68,21 +69,72 @@ def test_wris_failures_are_errors_not_empty(monkeypatch, tmp_path, reply):
 
 
 def test_wris_no_data_reply_is_empty(monkeypatch, tmp_path):
-    reply = _reply([], code=500, message="No data found for the given criteria.")
-    rec = _fetch(monkeypatch, tmp_path, _client(reply))
+    server = FlakyWris(0)  # no rows at all
+    rec = _fetch(monkeypatch, tmp_path, server.client())
     assert rec.status == "empty" and rec.error is None
 
 
-def test_wris_follows_every_page(monkeypatch, tmp_path):
-    client = _client(_reply(_rows(1000)), _reply(_rows(5, start=1000)))
-    rec = _fetch(monkeypatch, tmp_path, client)
-    assert (rec.status, rec.records, rec.complete) == ("saved", 1005, True)
+class FlakyWris:
+    """Behaves as India-WRIS does: rows in no fixed order, and some replies wrongly empty."""
+
+    def __init__(self, per_day, days=60, empty_every=5, fail_from=None):
+        self.rows = [{"stationCode": "WANTED", "dataTime": f"2024-{1 + d // 31:02d}-{1 + d % 31:02d}T00:00:00.{i}",
+                      "dataValue": i} for d in range(days) for i in range(per_day)]
+        self.calls, self.empty_every, self.fail_from = 0, empty_every, fail_from
+
+    def client(self):
+        client = WrisClient()
+        client.session.post = self.post
+        return client
+
+    def post(self, url, params, timeout):
+        self.calls += 1
+        if self.fail_from and params["startdate"] >= self.fail_from:
+            raise requests.Timeout("slow")
+        if self.calls % self.empty_every == 1:
+            return _reply([], code=500, message="No data found for the given criteria.")
+        match = [r for r in self.rows if params["startdate"] <= r["dataTime"][:10] <= params["enddate"]]
+        random.Random(self.calls).shuffle(match)
+        first = params["page"] * params["size"]
+        return _reply(match[first:first + params["size"]])
 
 
-def test_wris_later_page_failure_is_flagged_incomplete(monkeypatch, tmp_path):
-    rec = _fetch(monkeypatch, tmp_path, _client(_reply(_rows(1000)), *[requests.Timeout("slow")] * WrisClient.ATTEMPTS))
-    assert (rec.status, rec.records, rec.complete) == ("saved", 1000, False)
-    assert "truncated" in rec.error
+@pytest.mark.parametrize("per_day", [3, 90, 600])
+def test_wris_gets_every_row_once_despite_flaky_replies(per_day):
+    server = FlakyWris(per_day)
+    client = server.client()
+    got = client.fetch_admin("water_level", "S", "D", "2024-01-01", "2024-02-29")
+    times = [r["dataTime"] for r in got]
+    assert len(times) == len(set(times)) == len(server.rows)
+    assert client.last_fetch["complete"]
+
+
+def test_wris_asks_in_halves_when_one_window_keeps_coming_back_empty():
+    server = FlakyWris(3, days=31, empty_every=10**6)
+    answer = server.post
+
+    def post(url, params, timeout):
+        if (params["startdate"], params["enddate"]) == ("2024-01-01", "2024-01-07"):
+            return _reply([], code=500, message="No data found for the given criteria.")
+        return answer(url, params, timeout)
+
+    client = server.client()
+    client.session.post = post
+    got = client.fetch_admin("water_level", "S", "D", "2024-01-01", "2024-01-31")
+    assert len(got) == len(server.rows)
+
+
+def test_wris_says_when_a_single_day_cannot_be_read_whole():
+    client = FlakyWris(1500, days=2).client()
+    client.fetch_admin("water_level", "S", "D", "2024-01-01", "2024-01-02")
+    assert not client.last_fetch["complete"] and "2024-01-0" in client.last_fetch["error"]
+
+
+def test_wris_later_failure_is_flagged_incomplete(monkeypatch, tmp_path):
+    server = FlakyWris(3, days=31, fail_from="2024-01-08")
+    rec = _fetch(monkeypatch, tmp_path, server.client())
+    assert (rec.status, rec.complete) == ("saved", False)
+    assert "truncated" in rec.error and "2024-01-08" in rec.error
 
 
 @pytest.fixture(autouse=True)
@@ -123,7 +175,7 @@ def test_resume_ignores_wris_files_without_completeness_mark(tmp_path):
 def test_wris_acquisition_mode_is_not_treated_as_estimated():
     raw = pd.DataFrame({"dataTime": ["2024-01-01"], "dataValue": [1.0], "unit": ["m"],
                         "dataAcquisitionMode": ["Manual"]})
-    out, why = tidy_wris(raw, "f.csv", "t")
+    out, why = tidy_wris(raw, "A_River_Water_Level_20240101_20240101.csv", "t")
     assert why is None
     assert out["method"].iloc[0] == "observed"
     assert "acquisition mode: manual" in out["flag"].iloc[0]

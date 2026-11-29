@@ -38,7 +38,7 @@ def get_credits_html(dark: bool = False) -> str:
         f'<div class="credits"><b>HydroSwift</b> {__version__} &nbsp;·&nbsp; '
         + link.format("https://github.com/carbform/HydroSwift", "GitHub") + " &nbsp;·&nbsp; "
         + link.format("https://hydroswift.readthedocs.io", "Docs") + " &nbsp;·&nbsp; "
-        + "Independent tool, not an official CWC product. See Menu → About.</div>"
+        + "Not an official CWC product. See Preferences → About.</div>"
     )
 
 
@@ -90,7 +90,7 @@ html, body, .stApp, [class*="st-"], button, input, textarea, select {{
 .stApp, .stApp p, .stApp span, .stApp li, .stApp label, .stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp h5,
 .stApp [data-testid="stMarkdownContainer"], .stApp [data-testid="stWidgetLabel"] p {{ color: {c['ink']}; }}
 
-/* The page has its own Menu; Streamlit's toolbar would sit on top of it */
+/* The page has its own Preferences menu; Streamlit's toolbar would sit on top of it */
 header[data-testid="stHeader"] {{ display: none; }}
 
 .block-container {{ padding-top: 1.1rem !important; padding-bottom: 1rem; max-width: 1560px; }}
@@ -146,6 +146,8 @@ div[data-testid="stRadio"] div[role="radiogroup"] {{ flex-wrap: wrap; }}
   div[data-testid="stHorizontalBlock"]:has(> div[data-testid="column"] .element-container .hs-row-mark)
     > div[data-testid="column"] {{ min-width: 0 !important; }}
   .stNumberInput button {{ display: none; }}
+  /* a full YYYY-MM-DD must fit in the narrow From and To boxes */
+  .stApp .stDateInput input {{ font-size: .76rem !important; padding-left: .3rem; padding-right: .3rem; }}
   .stApp div[data-testid="stRadio"] div[role="radiogroup"] {{ gap: .3rem; flex-wrap: nowrap; }}
   .stApp div[data-testid="stRadio"] div[role="radiogroup"] > label {{ padding: .25rem .35rem; margin: 0; }}
   .stApp div[data-testid="stRadio"] label p {{ font-size: .76rem !important; }}
@@ -214,13 +216,16 @@ div[data-baseweb="select"] > div, div[data-baseweb="input"], div[data-baseweb="b
   border-radius: 4px; border: 1.5px solid {c['line']} !important; background: {c['field']} !important; color: {c['ink']} !important;
   box-shadow: 1px 1px 0px {c['shadow']}; }}
 div[data-baseweb="select"] > div {{ min-height: {CONTROL_H}; }}
-div[data-baseweb="select"] *, .stTextInput input, .stNumberInput input {{ font-size: 0.88rem !important; color: {c['ink']} !important; }}
+div[data-baseweb="select"] *, .stTextInput input, .stNumberInput input, .stDateInput input {{ font-size: 0.88rem !important; color: {c['ink']} !important; }}
 div[data-baseweb="select"] svg {{ fill: {c['muted']} !important; }}
 div[data-baseweb="popover"] > div, ul[role="listbox"] {{ background: {c['paper']} !important; color: {c['ink']}; }}
 div[data-baseweb="popover"], ul[role="listbox"] {{ border: 1.5px solid {c['line']}; border-radius: 4px; box-shadow: 2px 2px 0px {c['shadow']}; }}
+/* option names may be longer than a narrow box */
+div[data-baseweb="popover"] ul:has(li[role="option"]) {{ min-width: 15rem !important; }}
+div[data-baseweb="popover"] div[role="radiogroup"] {{ align-items: flex-start; }}
 [data-testid="stPopoverBody"] {{ background: {c['paper']} !important; color: {c['ink']}; border: 0 !important; }}
 
-.stTextInput input, .stNumberInput input {{ cursor: text !important; }}
+.stTextInput input, .stNumberInput input, .stDateInput input {{ cursor: text !important; }}
 .stTextInput input::placeholder, .stNumberInput input::placeholder {{ color: {c['muted']} !important; opacity: 0.8 !important; }}
 div[data-baseweb="input"]:focus-within, div[data-baseweb="textarea"]:focus-within {{
   border-color: {c['accent']} !important; box-shadow: 2px 2px 0px {c['shadow']} !important; }}

@@ -341,7 +341,7 @@ def test_unmappable_resource_is_reported_not_guessed(tmp_path):
                                   item("NWDP", "Rainfall x", missing)]))
     assert out.empty
     reasons = {u["file"]: u["reason"] for u in out.attrs["unmapped"]}
-    assert "no recognisable time column" in reasons[p] and reasons[missing] == "file missing"
+    assert "water quality" in reasons[p] and reasons[missing] == "file missing"
 
 
 def test_tidy_cwc_marks_rating_curve_discharge_as_estimated(tmp_path):

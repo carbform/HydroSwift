@@ -2,11 +2,49 @@
 
 ## Unreleased
 
+### India-WRIS downloads were incomplete
+
+* **Fixed: long India-WRIS downloads lost and repeated readings while being marked complete.** The portal's paging repeats and drops rows and sometimes answers "no data" part way. HydroSwift now asks for short date windows and asks again when a window comes back empty.
+* India-WRIS files saved by earlier versions are not reused, and **Analysis** warns that they may be incomplete. Download them again.
+
+### Search by kind of data
+
+* **Fixed: a search for water quality (and other variables) returned unrelated datasets.** The NWDP portal matches any single word, so "water quality" listed every title containing "water". HydroSwift now sorts the datasets itself.
+* The dashboard's **Variable** list is now **Data**: River data, River: water level, River: discharge, Reservoir data, Groundwater data, Water quality data, Rainfall data, Weather data, or a custom keyword (all words must match). The same names work in `hs.search` and `hyswift search`; `water level` now means river and canal levels only.
+* India-WRIS no longer lists reservoir rows: its reservoir records have no station code, so those downloads could not work.
+* India-WRIS groundwater works: one entry per district, downloading every CGWB well in it.
+* Fixed: river level, discharge and weather files published by a "Ground Water Department" were loaded as groundwater.
+* The groundwater chart draws each reported series separately and warns when signs are mixed.
+* **Filter data** in Analysis replaces the gauge-zero tick box and spike field, and adds a choice for groundwater signs that applies to every analysis, including Summary, Compare and Monthly.
+
+### India-WRIS variables
+
+* **Fixed: WRIS groundwater downloads fetched river water level.** Files saved that way are no longer loaded or reused. Download them again.
+* Fixed: soil moisture, snowfall, evapotranspiration and sediment were labelled `water_level`. They are now separate variables, and an unrecognised WRIS file is reported instead of being called water level.
+* A wind speed or evaporation search no longer returns wind direction or evapotranspiration from WRIS. Wind direction has its own variable.
+* Fixed: a repeat WRIS download for another variable could reuse the first variable's file. WRIS files from before this change are downloaded again rather than reused.
+
+### Documentation
+
+* The documentation site now includes the **Web Dashboard** guide.
+* Command, API and notebook examples are corrected to match the code (`--source`, `--rows 0-5`, output formats, signatures), and known limits are listed under **Roadmap and Limits**.
+
 ### Dashboard layout
 
 * The sidebar is gone: search is one row at the top.
-* Results table and map sit side by side, with **Download** directly above the table; format and folder are under **Options**.
-* Top bar: **Find & download**, **Analyse**, **Reservoirs**, the **Advanced** switch and a **Menu**.
+* Results table and map sit side by side, with the selection buttons above the table and **Download** directly below it; format is under **Options**.
+* Top bar: **Find & download**, **Analysis**, **Reservoirs**, the **Advanced** switch and **Preferences**.
+* **Analysis → Load earlier downloads** reads every manifest in a download folder and loads the files you tick.
+* **Download** asks where to save with the system folder window. The folder can also be chosen or typed under **Options**.
+* **Clear selection** is gone: each new search starts with an empty selection, and **Unselect shown** remains.
+* Sources are listed as NWDP, India-WRIS, CWC. **Location** no longer repeats the organisation for NWDP datasets, and the **ID** column is gone from the table.
+* **Fixed: NWDP downloads with a date range dropped every reading that had a clock time** (`DD-MM-YYYY HH:MM`) and reported the item as empty. Such downloads must be run again. The same fix stops day and month being swapped when those files are loaded. The To date now includes the whole day.
+* NWDP downloads apply the date range to the whole dataset, not to its first 50,000 rows. The limit is now 500,000 rows *kept* per item, and an item that reaches it is marked incomplete.
+* The per-source count boxes are gone from the results; a warning still names any source that failed or is partial.
+* Maps still show station markers (ungrouped) when the marker-grouping library cannot be downloaded.
+* India-WRIS file names now carry the requested dates, so a download of another range no longer overwrites the earlier file.
+* **From** and **To** are calendar date pickers, so a search or download can cover part of a year.
+* A new search no longer clears the data in Analysis; the next download or load replaces it.
 
 ### Analysis, Advanced mode and footer
 

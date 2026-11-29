@@ -101,13 +101,14 @@ nav:
       - Installation: getting_started/installation.md
 
   - Guides:
+      - Web Dashboard: GUI_GUIDE.md
       - Python API Guide: PYTHON_API_GUIDE.md
       - CLI Usage Guide: CLI_USAGE_GUIDE.md
 
   - Reference:
       - API Functions: API_FUNCTIONS_REFERENCE.md
       - API ↔ CLI Map: PUBLIC_API_AND_CLI.md
-      - Future Integration: FUTURE_INTEGRATION.md
+      - Roadmap and Limits: FUTURE_INTEGRATION.md
 
   - Examples:
       - Python Notebook: examples/hydroswift_python_examples.ipynb

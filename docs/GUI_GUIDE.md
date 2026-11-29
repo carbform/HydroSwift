@@ -2,34 +2,42 @@
 
 The HydroSwift Dashboard is a modern, publication-grade hydrological analysis studio built on Streamlit with a clean, high-contrast subtle neobrutal aesthetic (IBM Plex Mono typography, tactile controls, and hairline borders).
 
-Start the studio from the command line:
+Install the dashboard extra once, then start it from the command line:
 ```bash
+pip install -e ".[gui]"
 hyswift gui
 # or directly:
 hyswift-gui
 ```
-The studio launches automatically in your browser at `http://localhost:8501`.
+It opens in your browser, usually at `http://localhost:8501`, and listens on this computer only.
 
 ---
 
 ## Layout
 
-A single top bar holds the three views (**Find & download**, **Analyse**, **Reservoirs**), the **Advanced** switch and a **Menu** (dark mode, help, about). There is no sidebar.
+A single top bar holds the three views (**Find & download**, **Analysis**, **Reservoirs**), the **Advanced** switch and **Preferences** (dark mode, help, about). There is no sidebar.
 
 ## Find & download
 
-1. **Search row**: *Search by* river basin, state or keyword; the place; the variable; **From** and **To** years; **Sources**; **Search**.
-2. **Results table** (left): tick stations; filter by words or source; **Select all shown**, **Unselect shown**, **Clear selection**. Nothing is selected automatically.
-3. **Download (n)** (above the table): runs in the background with progress, **Cancel download**, and **Retry** for failed or incomplete items. **Options** holds the format (`csv`, `parquet`, `gpkg`, `json`; station files stay CSV), the download folder, **Estimate size** and **Save search results to JSON**.
+1. **Search row**: *Search by* river basin, state or keyword; the place; **Data** (river, reservoir, groundwater, water quality, rainfall, weather, or a custom keyword); **From** and **To** dates (calendar pickers, or type `YYYY-MM-DD`); **Sources**; **Search**.
+2. **Results table** (left; NWDP, then India-WRIS, then CWC): for NWDP datasets, **Location** is the state or basin named in the title and the organisation is under **Provider**. Tick stations; **Select all shown** and **Unselect shown** above it, with filters by words or source. Nothing is selected automatically, and each **Search** starts with an empty selection.
+3. **Download (n)** (below the table): runs in the background with progress, **Cancel download**, and **Retry** for failed or incomplete items. It opens your system's folder window; cancelling it downloads nothing. When the dashboard is reached from another computer, or no window can be shown, files go to the folder set under **Options**. **Options** holds the download folder (type it or press **Browse…**; the folder window from **Download** starts there), the format (`csv`, `parquet`, `gpkg`, `json`; station files stay CSV), **Estimate size** and **Save search results to JSON**.
 4. **Map** (right): stations by source; **Layers** toggles the India boundary, CWC basins and major aquifers. In narrow windows the map moves below the table.
    * **India National Boundary**: official survey boundary (clicks disabled so markers are never shadowed).
    * **CWC River Basins**: Central Water Commission major basin polygons; the map zooms to the chosen basin.
    * **Major Aquifers**: CGWB / India-WRIS hydrogeological aquifer systems.
    * Markers are coloured by source and sit in their own pane (`stationPane`), so popups stay clickable.
 
-Each source's count is shown above the results; failed or partial sources raise a warning. Details are in the **Source log** of Advanced mode.
+Water quality comes from NWDP only, and its files are not yet shown in **Analysis**. India-WRIS lists groundwater by district: ticking one downloads every CGWB well in it, which takes about a minute per year of data.
 
-## Analyse
+The number of results is shown above the table; a source that failed or returned only part of its results raises a warning naming it. Details are in the **Source log** of Advanced mode.
+
+## Analysis
+
+### Load earlier downloads
+Open **Load earlier downloads**, choose the folder you downloaded into (the one holding `manifest.json`), tick files and press **Load**. All manifests in the folder are read. Where two files cover the same station and time, the newer file's reading is used. Some India-WRIS files saved by older versions are left out (wrong station or river readings saved as groundwater). Others are listed with a warning that they may be missing or repeating readings. Download both kinds again. Available only when the dashboard runs on your own computer (localhost).
+
+Data in Analysis stays when you run a new search; the next download or load replaces it.
 Pick a station and an analysis:
 * **Time series**: stage and discharge with CWC warning/danger lines; as reported, daily, monthly or annual; range slider.
 * **Summary & data quality**: statistics, completeness, longest gap, gauge-zero count.
@@ -40,7 +48,13 @@ Pick a station and an analysis:
 * **Rating curve**: observed discharge only; estimated discharge is never fitted.
 * **Rainfall** and **Groundwater**.
 
-Readings equal to the station's gauge zero, and spikes above a limit you set, can be excluded; the page says how many.
+**Filter data** corrects what every analysis uses, and the page says how many readings it changed or excluded:
+
+* leave out readings equal to the station's gauge zero;
+* leave out spikes above a limit you set;
+* for groundwater, choose how to treat signs: as reported, all as depth (drops the minus sign, so a level above ground would be misread), positive readings only, or negative readings only.
+
+Downloaded files are never changed.
 
 ---
 
@@ -74,8 +88,12 @@ Dedicated national reservoir storage monitoring module:
 
 ---
 
-## Help, About & Credits Footer
+## Preferences, Help & About
 
-* **Help Popover**: Quick reference workflow guide available from the top navigation bar.
-* **About Popover**: Project overview, author profiles, and official API references.
-* **Credits Footer**: Permanent links to [carbform](https://github.com/carbform) ([carbform.github.io](https://carbform.github.io)) and [Bharath Reddy](https://github.com/bharathk113), official government API documentation, and statutory disclaimer.
+**Preferences** (top right) holds:
+
+* **Dark mode**.
+* **Help**: a short workflow guide.
+* **About and disclaimer**: project overview, authors ([carbform](https://github.com/carbform), [Bharath Reddy](https://github.com/bharathk113)), official data sources and the statutory disclaimer.
+
+A one-line footer notes that HydroSwift is not an official CWC product.

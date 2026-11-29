@@ -23,7 +23,7 @@ LABELS = {"water_level": "Water level", "gauge_height": "Gauge height (local zer
 COLORS = ["#2563eb", "#059669", "#d97706", "#dc2626", "#7c3aed", "#0891b2", "#be185d", "#4b5563"]
 # widget keys that must survive while another view is on screen
 STATE_KEYS = ("viz_station", "viz_kind", "viz_agg", "viz_gauge_zero", "viz_spike", "viz_compare",
-              "viz_variable", "viz_invert", "viz_level")
+              "viz_variable", "viz_invert", "viz_level", "viz_gw_sign")
 
 
 def label(variable: str) -> str:
@@ -58,20 +58,41 @@ def _table(df: pd.DataFrame, name: str) -> None:
 
 
 def _screened(data: pd.DataFrame) -> pd.DataFrame:
-    """Apply the quality filters chosen on screen, always saying how many rows they remove."""
+    """Apply the corrections chosen under Filter data, always saying what they change."""
     flagged = int(analysis.screen(data).sum())
-    c1, c2 = st.columns([3, 2])
-    drop_zero = c1.checkbox(f"Exclude {flagged:,} gauge-zero readings", key="viz_gauge_zero",
-                            disabled=flagged == 0,
-                            help="Stage equal to the station's gauge zero: usually a dry gauge or no reading.")
-    spike = c2.number_input("Exclude spikes larger than (0 = off)", min_value=0.0, step=0.5, key="viz_spike",
-                            help="Difference from the median of the five surrounding readings, in the data's unit.")
+    total = len(data)
+    has_gw = bool((data["variable"] == "groundwater_level").any())
+    with st.popover("Filter data"):
+        drop_zero = st.checkbox(f"Exclude {flagged:,} gauge-zero readings", key="viz_gauge_zero",
+                                disabled=flagged == 0,
+                                help="Stage equal to the station's gauge zero: usually a dry gauge or no reading.")
+        spike = st.number_input("Exclude spikes larger than (0 = off)", min_value=0.0, step=0.5, key="viz_spike",
+                                help="Difference from the median of the five surrounding readings, "
+                                     "in the data's unit.")
+        mode = "reported"
+        if has_gw:
+            mode = st.radio("Groundwater signs", list(analysis.GROUNDWATER_SIGNS), key="viz_gw_sign",
+                            format_func=analysis.GROUNDWATER_SIGNS.get,
+                            help="Some series give depth below ground as positive, others as negative. "
+                                 "Dropping the minus sign assumes no reading is above ground.")
+    data, changed, left_out = analysis.groundwater_signs(data, mode)
+    # spikes are judged after the signs, or a change of convention would look like a spike
     mask = analysis.screen(data, gauge_zero=drop_zero, spike_limit=spike or None)
-    if mask.any():
-        st.caption(f"{int(mask.sum()):,} of {len(data):,} readings are excluded from what is shown below.")
-    elif flagged and not drop_zero:
-        st.warning(f"{flagged:,} readings equal the gauge zero and are included. Tick the box to exclude them.")
-    return data[~mask]
+    excluded = left_out + int(mask.sum())
+    data = data[~mask]
+    if changed:
+        st.caption(f"Filter data: {changed:,} negative groundwater readings are shown without the minus sign.")
+    if excluded:
+        st.caption(f"Filter data: {excluded:,} of {total:,} readings are excluded from what is shown below.")
+    mixed = analysis.mixed_sign_stations(data)
+    if mixed:
+        who = "This station has" if mixed == 1 else f"{mixed:,} stations have"
+        st.warning(f"{who} both positive and negative groundwater readings, so averages mix two sign "
+                   "conventions. Choose how to treat them under Filter data.")
+    if flagged and not drop_zero:
+        st.warning(f"{flagged:,} readings equal the gauge zero and are included. "
+                   "Exclude them under Filter data.")
+    return data
 
 
 def _levels(data: pd.DataFrame):
@@ -283,14 +304,22 @@ def groundwater(data, title, dark):
     units = gw["unit"].dropna()
     unit = str(units.iloc[0]) if not units.empty else "m"
     invert = st.checkbox("Invert Y-axis (depth below ground level convention)", key="viz_invert")
-    fig = go.Figure(go.Scatter(x=gw["time"], y=gw["value"], mode="lines+markers", name="Groundwater level",
-                               line=dict(color="#0284c7", width=2), marker=dict(size=4)))
-    fig.add_hline(y=gw["value"].mean(), line=dict(color="#94a3b8", dash="dash"),
-                  annotation_text=f"Mean: {gw['value'].mean():.2f} {unit}")
+    # providers disagree on the sign (some give depth as positive, some as negative)
+    mixed = bool((gw["value"] < 0).any() and (gw["value"] > 0).any())
+    # one line per series a source reports (telemetry, manual), so unlike readings are not joined
+    names = gw["flag"].astype(str).str.extract(r"series: ([^;]+)")[0].fillna("Groundwater level")
+    fig = go.Figure([go.Scatter(x=part["time"], y=part["value"], mode="lines+markers", name=name,
+                                line=dict(width=2), marker=dict(size=4))
+                     for name, part in gw.groupby(names, sort=True)])
+    if not mixed:
+        fig.add_hline(y=gw["value"].mean(), line=dict(color="#94a3b8", dash="dash"),
+                      annotation_text=f"Mean: {gw['value'].mean():.2f} {unit}")
     fig.update_layout(yaxis_title=f"Level / depth ({unit})", hovermode="x unified")
     if invert:
         fig.update_yaxes(autorange="reversed")
     _layout(fig, f"{title} · Groundwater", dark)
+    if mixed:  # no combined statistics; the warning above says why
+        return
     g1, g2, g3, g4 = st.columns(4)
     g1.metric("Min", f"{gw['value'].min():.2f} {unit}")
     g2.metric("Mean", f"{gw['value'].mean():.2f} {unit}")

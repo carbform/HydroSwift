@@ -11,24 +11,25 @@ import argparse
 import io
 import shlex
 from contextlib import redirect_stderr, redirect_stdout
+from datetime import date
 from typing import Callable, MutableMapping
 
 import pandas as pd
 
 from hydroswift.core import analysis
 from hydroswift.core.boundaries import INDIAN_BASINS, INDIAN_STATES, canonical_basin
-from hydroswift.gui.model import pick_rows, row_keys
+from hydroswift.core.categories import ALL_DATA, CATEGORY_LABELS, CUSTOM, parse_category
+from hydroswift.gui.model import SOURCE_ORDER, pick_rows, row_keys
 from hydroswift.gui.plotdata import station_options
 
 HISTORY_LIMIT = 50
-VIEW_FIND, VIEW_ANALYSE, VIEW_RESERVOIRS = "Find & download", "Analyse", "Reservoirs"
+VIEW_FIND, VIEW_ANALYSE, VIEW_RESERVOIRS = "Find & download", "Analysis", "Reservoirs"
 VIEWS = [VIEW_FIND, VIEW_ANALYSE, VIEW_RESERVOIRS]
 LOCAL_ADDRESSES = ("localhost", "127.0.0.1", "::1")
 PLOT_KINDS = {"timeseries": "Time series", "hydrograph": "Time series", "hyetograph": "Rainfall",
               "rating_curve": "Rating curve", "compare": "Compare stations", "fdc": "Flow duration curve",
               "summary": "Summary & data quality", "monthly": "Monthly pattern",
               "exceedance": "Warning & danger exceedance", "groundwater": "Groundwater"}
-VARIABLE_CHOICES = ["Water level", "Discharge", "Rainfall", "Groundwater level", "Water quality"]
 
 HELP = """Commands (they update the page):
   search [variable] [--where TEXT | --basin NAME | --state NAME] [--source CWC ...] [--period 2023:2024]
@@ -131,9 +132,12 @@ class Console:
         from hydroswift.cli import build_parser, print_status
         parsed = self._parse(build_parser(), ["search", *args])
         ids = [x for x in (parsed.ids or "").split(",") if x.strip()] or None
-        catalog = self._search(parsed.query, parsed.location, sources=parsed.sources, period=parsed.period,
+        # rows come back in this order; keep it the same as the search bar's
+        catalog = self._search(parsed.query, parsed.location, sources=parsed.sources or list(SOURCE_ORDER),
+                               period=parsed.period,
                                ids=ids, basin=parsed.basin, state=parsed.state)
-        self.state.update(catalog=catalog, selected=set(), editor_base=None, run=None, tidy=None,
+        # "tidy" is left alone: Analysis keeps its data until another download or load replaces it
+        self.state.update(catalog=catalog, selected=set(), editor_base=None, run=None,
                           last_download=None, estimate=None, main_view=VIEW_FIND)
         self._sync_sidebar(parsed)
         buffer = io.StringIO()
@@ -157,21 +161,23 @@ class Console:
         else:
             state.update(boundary_mode="Keyword", sb_custom=parsed.location or "")
         if parsed.query:
-            known = next((v for v in VARIABLE_CHOICES if v.lower() == parsed.query.lower()), None)
-            state["sb_variable"] = known or "Custom..."
+            known = CATEGORY_LABELS.get(parse_category(parsed.query))
+            state["sb_variable"] = known or CUSTOM
             if not known:
                 state["sb_custom_var"] = parsed.query
         else:
-            state["sb_variable"] = "All Variables"
+            state["sb_variable"] = ALL_DATA
         chosen = parsed.sources or ["CWC", "WRIS", "NWDP"]
         state.update(src_cwc="CWC" in chosen, src_wris="WRIS" in chosen, src_nwdp="NWDP" in chosen)
         if parsed.period:
             from hydroswift.core.engine import parse_period
             low, high = parse_period(parsed.period)
+            # the date boxes refuse values outside their range
+            first, last = date(1900, 1, 1), date(date.today().year, 12, 31)
             if low:
-                state["sb_start"] = int(low[:4])
+                state["sb_start"] = min(max(date.fromisoformat(low), first), last)
             if high:
-                state["sb_end"] = int(high[:4])
+                state["sb_end"] = min(max(date.fromisoformat(high), first), last)
 
     def _table(self, catalog: pd.DataFrame, limit: int) -> str:
         columns = [c for c in ("Source", "Title", "Location", "Variable", "ID") if c in catalog.columns]
@@ -202,7 +208,7 @@ class Console:
         parser = self._parser("get")
         parser.add_argument("--from", dest="source_file", help="catalog JSON from search --save")
         parser.add_argument("--rows", help="row numbers; default: the ticked rows")
-        parser.add_argument("--period", help="YYYY:YYYY; default: the sidebar years")
+        parser.add_argument("--period", help="YYYY:YYYY or YYYY-MM-DD:YYYY-MM-DD; default: the From and To dates")
         parser.add_argument("--out", help="folder; default: the dashboard's download folder")
         parser.add_argument("--format", choices=["csv", "parquet", "gpkg", "json"])
         parser.add_argument("--no-rc-discharge", action="store_true")
@@ -218,7 +224,8 @@ class Console:
         selected = self.state.get("selected") or set()
         if not selected:
             raise CommandError("nothing selected; use select, or get --rows 0,1")
-        period = a.period or (f"{self.state.get('sb_start', 2020)}:{self.state.get('sb_end', 2024)}")
+        period = a.period or (f"{self.state.get('sb_start') or date(2020, 1, 1)}:"
+                              f"{self.state.get('sb_end') or date(2024, 12, 31)}")
         folder = a.out or self.state.get("dest_input") or self.state.get("download_dir") or "output"
         table = pick_rows(catalog, selected)
         self._download(table, period=period, output_dir=folder,
