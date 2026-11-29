@@ -23,6 +23,11 @@ from typing import Optional
 
 import pandas as pd
 
+from hydroswift.core.categories import data_category
+
+# token inside ``flag``: the reading equals the station's gauge zero (dry gauge or no reading)
+GAUGE_ZERO_FLAG = "qc:gauge_zero"
+
 TIDY_COLUMNS = ["time", "value", "variable", "unit", "station_id", "station_name",
                 "source", "lat", "lon", "method", "flag", "file"]
 
@@ -30,6 +35,7 @@ TIDY_COLUMNS = ["time", "value", "variable", "unit", "station_id", "station_name
 VARIABLES = {
     "rainfall": ("mm", "Rainfall"),
     "water_level": ("m", "River / surface water level"),
+    "gauge_height": ("m", "Staff gauge reading above local zero (not sea level)"),
     "discharge": ("m3/s", "River discharge"),
     "groundwater_level": ("m", "Groundwater level"),
     "reservoir_level": ("m", "Reservoir water level"),
@@ -40,17 +46,24 @@ VARIABLES = {
     "solar_radiation": ("W/m2", "Solar radiation"),
     "atm_pressure": ("hPa", "Atmospheric pressure"),
     "evaporation": ("mm", "Pan evaporation"),
+    "evapotranspiration": ("mm", "Evapotranspiration"),
+    "soil_moisture": ("%", "Soil moisture"),
+    "snowfall": ("mm", "Snowfall"),
+    "sediment": ("g/l", "Suspended sediment"),
+    "wind_direction": ("deg", "Wind direction (degrees)"),
 }
 
 # Ordered: first hit wins. Matched against "<title> | <value column name>".
 _VAR_PATTERNS = [
     ("rainfall", r"rain"),
-    ("groundwater_level", r"ground\s*water"),
+    # not "ground water" alone: many publishers are called "... Ground Water Department"
+    ("groundwater_level", r"ground\s*water\s*level|^ground\s*water\b|well water level"),
     ("reservoir_level", r"reservoir"),
     ("discharge", r"discharge"),
     ("water_level", r"water\s*level|stage|gauge"),
     ("evaporation", r"evaporation"),
     ("humidity", r"humidity"),
+    ("wind_direction", r"wind\s*dir"),
     ("wind_speed", r"wind"),
     ("solar_radiation", r"solar|radiation|rediation"),
     ("atm_pressure", r"pressure"),
@@ -100,6 +113,44 @@ def infer_variable(*texts) -> Optional[str]:
     return None
 
 
+# India-WRIS dataset name -> canonical variable. Looked up exactly, never by pattern.
+WRIS_DATASETS = {
+    "RainFall": "rainfall", "River Water Level": "water_level", "River Water Discharge": "discharge",
+    "Ground Water Level": "groundwater_level", "Reservoir": "reservoir_level",
+    "Temperature": "temperature", "Relative Humidity": "humidity", "Wind Direction": "wind_direction",
+    "Solar Radiation": "solar_radiation", "Atmospheric Pressure": "atm_pressure",
+    "Soil Moisture": "soil_moisture", "Evapo Transpiration": "evapotranspiration",
+    "Suspended Sediment ": "sediment", "SnowFall": "snowfall",
+}
+GROUNDWATER_REFETCH = ("saved by an older version, which fetched river water level for groundwater requests; "
+                       "download it again")
+
+
+def _letters(text) -> str:
+    return "".join(c for c in str(text or "").lower() if c.isalpha())
+
+
+def wris_variable(dataset) -> Optional[str]:
+    """Canonical variable of a WRIS dataset name, or None."""
+    wanted = _letters(dataset)
+    return next((var for name, var in WRIS_DATASETS.items() if _letters(name) == wanted), None)
+
+
+def _wris_file_dataset(file) -> Optional[str]:
+    """The dataset named in a ``<station>_<dataset>[_<from>_<to>]`` file name."""
+    stem = "_" + re.sub(r"[^a-z0-9]+", "_", Path(file).stem.lower()) + "_"
+    found = [name for name in WRIS_DATASETS
+             if "_" + re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_") + "_" in stem]
+    return max(found, key=len) if found else None
+
+
+def wrong_groundwater_file(item) -> bool:
+    """A manifest item whose "groundwater" file really holds river water levels."""
+    marked = item.get("dataset")
+    return (item.get("source") == "WRIS" and str(item.get("endpoint") or "").endswith("/Ground Water Level")
+            and not (isinstance(marked, str) and marked))
+
+
 def _empty() -> pd.DataFrame:
     return pd.DataFrame(columns=TIDY_COLUMNS)
 
@@ -119,6 +170,8 @@ def _parse_time(series: pd.Series) -> pd.Series:
 
 def tidy_nwdp(df: pd.DataFrame, title: str, file: str):
     """Map one NWDP resource to tidy rows, or return (None, reason)."""
+    if data_category(title) == "water_quality":  # many parameters; none has a canonical variable yet
+        return None, "water quality data is not read into Analysis yet"
     cl = _lower_map(df.columns)
     tcol = _find(cl, _TIME_NAMES)
     if tcol is None:
@@ -204,6 +257,13 @@ def tidy_cwc(df: pd.DataFrame, file: str, name=None):
                                    "flag": pd.Series(None, index=df.index).where(~derived, "estimated from stage via rating curve")}))
     if not parts:
         return None, "no water level or discharge columns"
+    if "water_depth" in df.columns:  # wse - gauge zero, written when the zero is known
+        at_zero = pd.to_numeric(df["water_depth"], errors="coerce").abs() < 1e-6
+        for part in parts:
+            note = f"{GAUGE_ZERO_FLAG} (stage equals gauge zero: dry gauge or no reading)"
+            old = part["flag"] if "flag" in part else pd.Series(None, index=part.index)
+            part["flag"] = [(f"{note}; {f}" if isinstance(f, str) else note) if z else f
+                            for z, f in zip(at_zero, old)]
     out = pd.concat(parts, ignore_index=True).dropna(subset=["time", "value"])
     return out[TIDY_COLUMNS], None
 
@@ -252,7 +312,10 @@ def tidy_wris(df: pd.DataFrame, file: str, title: Optional[str] = None):
             if not non_null.empty:
                 desc_str += " " + str(non_null.iloc[0])
 
-    var = infer_variable(desc_str, title, file) or "water_level"
+    # what was asked for says what the file holds; station names and folders are not evidence
+    var = (wris_variable(_wris_file_dataset(file)) or wris_variable(title) or infer_variable(desc_str))
+    if var is None:
+        return None, "variable of this WRIS file is not known"
 
     # Unit
     raw_unit = None
@@ -263,7 +326,7 @@ def tidy_wris(df: pd.DataFrame, file: str, title: Optional[str] = None):
     unit, known = normalise_unit(raw_unit)
     flag = []
     if not raw_unit:
-        unit = VARIABLES.get(var, ("m", ""))[0]
+        unit = VARIABLES[var][0]
         flag.append("unit not stated by provider; default assumed")
     elif not known:
         flag.append(f"unit '{unit}' not recognised; kept as reported")
@@ -273,7 +336,25 @@ def tidy_wris(df: pd.DataFrame, file: str, title: Optional[str] = None):
     if sname is None and title:
         sname = pd.Series(title, index=df.index)
 
-    mode = df["dataAcquisitionMode"].astype(str).str.lower() if "dataAcquisitionMode" in df.columns else pd.Series("observed", index=df.index)
+    # acquisition mode (manual / telemetry) is still an observation: keep it in flag, not method
+    flags = "; ".join(flag) or None
+    if "dataAcquisitionMode" in df.columns:
+        mode = df["dataAcquisitionMode"].dropna().astype(str).str.lower()
+        note = pd.Series("acquisition mode: " + mode, index=mode.index)
+        flags = note.str.cat([flags] * len(note), sep="; ") if flags else note
+        flags = flags.reindex(df.index)
+
+    # One WRIS station can report several series at the same times. Gauge readings above a
+    # local zero (HZS) must not share a variable with sea-level elevations (HHS, HHT).
+    variable = pd.Series(var, index=df.index)
+    code = df["datatypeCode"].astype(str).str.upper() if "datatypeCode" in df.columns else pd.Series("", index=df.index)
+    desc = df["description"].fillna("").astype(str) if "description" in df.columns else pd.Series("", index=df.index)
+    if var == "water_level":
+        variable[(code == "HZS") | desc.str.rstrip().str.endswith("(0)")] = "gauge_height"
+    if desc.str.len().any():
+        base = flags if isinstance(flags, pd.Series) else pd.Series(flags, index=df.index)
+        flags = pd.Series(["; ".join(x for x in (f"series: {d}" if d else None, b if isinstance(b, str) else None) if x) or None
+                           for d, b in zip(desc, base)], index=df.index)
 
     lat = pd.to_numeric(df["latitude"], errors="coerce") if "latitude" in df.columns else None
     lon = pd.to_numeric(df["longitude"], errors="coerce") if "longitude" in df.columns else None
@@ -281,15 +362,15 @@ def tidy_wris(df: pd.DataFrame, file: str, title: Optional[str] = None):
     out = pd.DataFrame({
         "time": t,
         "value": v,
-        "variable": var,
+        "variable": variable,
         "unit": unit,
         "station_id": sid.astype(str) if sid is not None else None,
         "station_name": sname.astype(str) if sname is not None else None,
         "source": "WRIS",
         "lat": lat,
         "lon": lon,
-        "method": mode.fillna("observed"),
-        "flag": "; ".join(flag) or None,
+        "method": "observed",
+        "flag": flags,
         "file": file,
     })
     return out.dropna(subset=["time", "value"])[TIDY_COLUMNS], None
@@ -333,6 +414,9 @@ def load(run) -> pd.DataFrame:
         path = Path(path)
         if not path.exists():
             unmapped.append({"file": str(path), "reason": "file missing"})
+            continue
+        if wrong_groundwater_file(it):
+            unmapped.append({"file": str(path), "reason": GROUNDWATER_REFETCH})
             continue
         try:
             raw = _read_with_header(path)

@@ -23,7 +23,7 @@ HydroSwift automates cross-boundary search, retrieval, standardization, and visu
   * **Stage-Discharge Rating Curves (H-Q)**: Logarithmic curve fitting ($Q = a(h - h_0)^b$) on observed pairs.
   * **Rainfall Hyetographs**: Inverted precipitation bars paired with cumulative mass curves.
   * **Flow Duration Curves (FDC)**: Exceedance probability curves with key percentiles ($Q_{10}, Q_{50}, Q_{90}$).
-  * **Groundwater Level Hydrographs**: Water level and depth-to-water hydrographs with mean reference lines and optional inverted Y-axis (mbgl depth convention).
+  * **Groundwater Level Hydrographs**: Water level and depth-to-water hydrographs, one line per reported series, with optional inverted Y-axis (mbgl depth convention); **Filter data** sets how mixed signs are treated.
 * **Unified Data Model**: Normalizes disparate vendor formats and timestamp conventions into one tidy table (`time`, `value`, `variable`, `unit`, `station_id`, `station_name`, `source`, `method`, `flag`).
 * **Multi-Format Export**: Export datasets into CSV, Parquet, GeoPackage, or JSON with automated download manifests (`manifest.json`).
 
@@ -62,10 +62,11 @@ hyswift gui
 # or directly:
 hyswift-gui
 ```
-The studio opens automatically at `http://localhost:8501`, featuring:
-* **Hydrology Data**: Spatial scope selector (River Basin vs. State), variable filter, interactive auto-zooming Leaflet map, discovery pop-up modal, top download action bar, and visualizer.
-* **Reservoir Status**: Dedicated live bulletin and interactive storage map for ~180 CWC monitored reservoirs.
-* **Help & About**: Built-in workflow guides, links to official government APIs, and statutory disclaimer.
+The studio opens in your browser, usually at `http://localhost:8501`, featuring:
+* **Find & download**: Search by river basin, state or keyword, kind of data (river, groundwater, water quality ...) and dates; results table beside the map; tick stations and download with cancel and retry.
+* **Analysis**: Load earlier downloads, then time series, data quality, comparison, exceedance, flow duration and more, with corrections under **Filter data**.
+* **Reservoirs**: Dedicated live bulletin and interactive storage map for ~180 CWC monitored reservoirs.
+* **Preferences**: Built-in workflow guides, links to official government APIs, and statutory disclaimer.
 
 ---
 
@@ -98,7 +99,7 @@ hs.plot(run, output_dir="output/plots")
 
 # 5. CWC RSMS Live Reservoirs
 res_df = hs.rsms.daily(output_path="output/reservoirs_today.csv")
-print(res_df[["reservoir_name", "storage_bcm", "live_cap_bcm", "storage_pct"]].head())
+print(res_df[["reservoir_name", "storage_bcm", "live_cap_bcm", "entry_date"]].head())
 ```
 
 ---
@@ -111,10 +112,10 @@ hyswift
 
 # Search catalog by variable and boundary
 hyswift search rainfall --where Karnataka --period 2020:2024 --save cat.json
-hyswift search discharge --basin Cauvery --sources CWC --save cauvery.json
+hyswift search discharge --basin Cauvery --source CWC --save cauvery.json
 
 # Download data from catalog
-hyswift get --from cat.json --rows 0:5 --out output
+hyswift get --from cat.json --rows 0-5 --out output
 
 # Tidy summary and unified merge
 hyswift show output
@@ -136,8 +137,8 @@ output/
   manifest.json                      # Provenance, query, and download metadata
   nwdp/<organization>/NWDP_*.csv     # NWDP station observations
   cwc/<basin>/CWC_*.csv              # CWC FFS river stage and discharge
-  wris/<basin>/WRIS_*.csv            # India-WRIS station series
-  cwc_rsms/daily_snapshot_*.csv      # CWC RSMS reservoir storage tables
+  wris/<state>/<station>_<variable>_<from>_<to>.csv  # India-WRIS station series
+  cwc_rsms/CWC_RSMS_daily_snapshot_<date>.csv  # CWC RSMS reservoir storage tables
   plots/*.png                        # Generated summary plots
 ```
 
@@ -148,7 +149,7 @@ output/
 Full documentation is available at **[hydroswift.readthedocs.io](https://hydroswift.readthedocs.io/)**:
 * [Python API Guide](docs/PYTHON_API_GUIDE.md)
 * [CLI Usage Guide](docs/CLI_USAGE_GUIDE.md)
-* [Web GUI Guide](docs/GUI_GUIDE.md)
+* [Web Dashboard Guide](docs/GUI_GUIDE.md)
 * [API Functions Reference](docs/API_FUNCTIONS_REFERENCE.md)
 * [Example Notebooks](docs/examples/)
 

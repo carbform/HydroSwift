@@ -157,18 +157,6 @@ def get_basins_for_state(state: str) -> List[str]:
     return []
 
 
-STANDARD_VARIABLES: List[str] = [
-    "All Variables",
-    "Water level",
-    "Discharge",
-    "Rainfall",
-    "Groundwater level",
-    "Reservoir storage",
-    "Water quality",
-    "Custom...",
-]
-
-
 @lru_cache(maxsize=64)
 def get_basin_bounds(basin: Optional[str] = None) -> List[List[float]]:
     """Calculate Leaflet bounding box [[min_lat, min_lon], [max_lat, max_lon]] for a river basin.

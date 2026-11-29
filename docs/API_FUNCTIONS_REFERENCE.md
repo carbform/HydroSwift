@@ -1,18 +1,46 @@
 # API Functions Reference
 
-| Function | Module | Purpose |
-| :--- | :--- | :--- |
-| `search(query, location, sources, *, period, ids, basin, state, cross_boundary)` | `hydroswift` | Discover stations and datasets across CWC, WRIS, and NWDP; returns a catalog with full provenance (`attrs["source_status"]` and `attrs["partial"]`). |
-| `estimate(catalog, *, network=True)` | `hydroswift` | Query exact server-side record estimates from supporting sources (NWDP). |
-| `fetch(catalog, *, output_dir, period, format, overwrite, rc_discharge, resume, workers, progress, cancel)` | `hydroswift` | Download observations concurrently, generate `manifest.json`, and return a run summary DataFrame. |
-| `load(run)` | `hydroswift` | Convert downloaded files into a unified tidy long-table DataFrame. |
-| `merge(run, output)` | `hydroswift` | Write the unified tidy DataFrame to `.parquet`, `.csv`, or `.gpkg`. |
-| `plot(run, output_dir, *, variable, max_series)` | `hydroswift` | Generate publication-grade summary hydrograph PNGs for downloaded stations. |
-| `save_catalog(catalog, path)` / `load_catalog(path)` | `hydroswift` | Persist or reload a discovered catalog along with its full search provenance. |
-| `create_map(df, output, basemap, color_by, cluster, bounds, geojson_layers)` | `hydroswift.core.mapping` | Create an interactive Leaflet map with official boundaries and dedicated z-index panes. |
-| `rsms.daily(output_path)` | `hydroswift.rsms` | Retrieve live daily storage levels for ~180 major Indian reservoirs. |
-| `rsms.bulletins(date)` / `rsms.backfill(...)` | `hydroswift.rsms` | Retrieve or historical backfill CWC national reservoir storage bulletins. |
-| `swot_reservoir_merge(...)` | `hydroswift.experimental.swot` | Harmonize SWOT satellite altimetry water surface elevations with in-situ reservoir storage. |
-| `help()`, `cli_help()`, `cite()`, `coffee()` | `hydroswift` | Utilities, citation metadata, and CLI reference. |
+All functions are available from `import hydroswift as hs`.
 
-See the [Python API Guide](PYTHON_API_GUIDE.md) and [Web GUI Guide](GUI_GUIDE.md) for detailed workflows.
+## Find, review, get
+
+| Function | Purpose |
+| :--- | :--- |
+| `search(query=None, location=None, sources=None, *, period=None, ids=None, basin=None, state=None, cross_boundary=True)` | Search sources; provenance in `attrs["source_status"]` and `attrs["partial"]`. |
+| `estimate(table, *, network=True)` | Add `EstRecords` and `EstNote` (counts from NWDP only). |
+| `save_catalog(table, path)` / `load_catalog(path)` | Save or reload a catalog with its provenance. |
+| `fetch(table, *, output_dir="output", period=None, start_date=None, end_date=None, format="csv", overwrite=False, rc_discharge=True, resume=True, progress=None, cancel=None, quiet=True, max_records=500000, workers=4)` | Download, write a manifest, return one row per item. |
+
+## Use
+
+| Function | Purpose |
+| :--- | :--- |
+| `load(run)` | Tidy long table from a fetch result, output folder or manifest. |
+| `merge(run, output="output/merged.parquet")` | Write the tidy table as `.parquet`, `.csv`, `.json` or `.gpkg`. |
+| `plot(run, output_dir="output/plots", *, kind="timeseries", variable=None, station_id=None, thresholds=True, interactive=False, max_series=60, figsize=None, dpi=150)` | Figures; `kind` is `timeseries`, `hydrograph`, `hyetograph`, `rating_curve`, `compare` or `fdc`. |
+| `map(data, output="output/map.html", **options)` | Leaflet map of a catalog or tidy table. `map_data` is the same function. Options include `basemap`, `color_by`, `cluster`, `alert_highlight`, `geojson_layers`. |
+
+## Analysis
+
+| Function | Purpose |
+| :--- | :--- |
+| `summary(run)` | Per-series statistics, completeness of the record span, longest gap, gauge-zero count. |
+| `resample(run, freq="daily")` | `daily`, `monthly` or `annual` values; rainfall, evaporation, evapotranspiration and snowfall summed, others averaged. |
+
+## Reservoirs
+
+| Function | Purpose |
+| :--- | :--- |
+| `rsms.daily(output_path=None, timeout=15, max_reservoirs=None)` | Latest storage snapshot of the monitored reservoirs. |
+| `rsms.bulletins(from_date="", to_date="", cache_file=None)` | List published weekly bulletins. |
+| `rsms.backfill(start_date="2025-05-15", end_date=None, output_csv=None, bulletin_dir="output/cwc/bulletins")` | Download and parse past bulletins. |
+| `swot_reservoir_merge(reservoir_shp, swot_observations, gauge_source, ...)` | Combine SWOT observations with in-situ reservoir data (experimental). Also `rsms.build_database`. |
+
+## Utilities
+
+| Function | Purpose |
+| :--- | :--- |
+| `refresh_cwc_stations()` | Re-download the CWC station table (about 2 minutes). |
+| `help()`, `cli_help()`, `cite()`, `coffee()` | Help text, CLI reference, citation. |
+
+See the [Python API Guide](PYTHON_API_GUIDE.md) and [Dashboard Guide](GUI_GUIDE.md).

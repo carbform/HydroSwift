@@ -31,7 +31,11 @@ from pathlib import Path
 from typing import Any, Optional
 
 import pandas as pd
+from hydroswift.sources.nwdp.client import DEFAULT_MAX_RECORDS
 from hydroswift.sources.nwdp.helpers import _nwdp_time_span
+
+from hydroswift.core.categories import (WRIS_CATEGORY_DATASETS, in_category, matches_keyword,
+                                        parse_category)
 
 CATALOG_COLUMNS = [
     "Source", "Title", "Location", "Variable", "Resolution", "ID",
@@ -146,6 +150,8 @@ class FetchRecord:
     req_end: Optional[str] = None
     method_note: Optional[str] = None
     reused: bool = False
+    dataset: Optional[str] = None   # WRIS: the dataset that was queried
+    windowed: Optional[bool] = None  # WRIS: fetched by date windows, not the unreliable paging
     fetched_at: str = field(default_factory=_now)
 
 
@@ -161,7 +167,7 @@ class FetchOptions:
     resume: bool = True            # reuse files recorded in an earlier manifest for the same request
     progress: Any = None           # callable(event: dict); never prints
     cancel: Any = None             # threading.Event-like with is_set()
-    max_records: Optional[int] = 50000  # protective cap on giant datastore tables (e.g. NWDP)
+    max_records: Optional[int] = DEFAULT_MAX_RECORDS  # most NWDP rows kept per item; None = no limit
 
 
 def _slug(x) -> str:
@@ -189,6 +195,45 @@ def _iso(ts) -> Optional[str]:
 # ---------------------------------------------------------------------------
 # NWDP adapter
 # ---------------------------------------------------------------------------
+
+class _DateWindow:
+    """Keeps the rows of each NWDP page that fall in the dates asked for.
+
+    Both ends are whole days. Also records the dataset's own date span and how many
+    rows had a date that could not be read, so neither is mistaken for "no data".
+    """
+
+    def __init__(self, start, end):
+        self.start = pd.Timestamp(start) if start else None
+        self.stop = pd.Timestamp(end) + pd.Timedelta(days=1) if end else None
+        self.active = bool(start or end)
+        self.column = None
+        self.applied = False
+        self.unread = 0
+        self.first = self.last = None
+
+    def __call__(self, batch):
+        from hydroswift.sources.nwdp.helpers import parse_nwdp_dates
+        if self.column is None:
+            self.column = next((c for c in batch[0] if any(k in c.lower() for k in ("date", "time", "monitoring"))),
+                               "")
+        if not self.column:
+            return batch
+        self.applied = True
+        values = pd.Series([row.get(self.column) for row in batch])
+        ts = parse_nwdp_dates(values)
+        given = values.notna() & values.astype(str).str.strip().ne("")
+        self.unread += int((ts.isna() & given).sum())
+        if ts.notna().any():
+            self.first = ts.min() if self.first is None else min(self.first, ts.min())
+            self.last = ts.max() if self.last is None else max(self.last, ts.max())
+        keep = ts.notna()
+        if self.start is not None:
+            keep &= ts >= self.start
+        if self.stop is not None:
+            keep &= ts < self.stop
+        return [row for row, wanted in zip(batch, keep) if wanted]
+
 
 class NwdpAdapter:
     name = "NWDP"
@@ -253,7 +298,18 @@ class NwdpAdapter:
                 matched_on = "organization"
                 if not hits:
                     st.note = (st.note or "") + " no organization matched; NWDP location filter covers organizations only."
-        raw = client.search_datasets(query=query, org=org)
+        # the portal's text search matches any one word, so datasets are sorted here instead
+        category = parse_category(query)
+        raw = client.search_datasets(query=None, org=org)
+        if query:
+            listed = len(raw)
+            if category:
+                raw = [r for r in raw if in_category(r.get("dataset_title"), category)]
+            else:
+                raw = [r for r in raw
+                       if matches_keyword(query, r.get("dataset_title"), r.get("resource_name"))]
+            if listed > len(raw):
+                st.dropped["other_data"] = listed - len(raw)
         info = getattr(client, "last_search", None) or {}
         st.ok = info.get("ok", True)
         st.complete = info.get("complete", True)
@@ -303,8 +359,10 @@ class NwdpAdapter:
         try:
             def _page(read, total):
                 _emit(opts, "page", rec, read=read, total=total)
-            records = client.fetch_records(rec.id, max_records=getattr(opts, "max_records", 50000),
-                                           progress=_page, cancel=opts.cancel)
+            window = _DateWindow(opts.start_date, opts.end_date)
+            records = client.fetch_records(rec.id, max_records=opts.max_records,
+                                           progress=_page, cancel=opts.cancel,
+                                           keep=window if window.active else None)
             info = getattr(client, "last_fetch", None) or {}
             rec.complete = info.get("complete", True)
             if not info.get("ok", True) or not rec.complete:
@@ -314,24 +372,25 @@ class NwdpAdapter:
                 rec.records = len(records)
                 return rec
             if not records:
-                rec.status = "error" if rec.error else "empty"
+                if window.unread:
+                    rec.status = "error"
+                    rec.error = f"{window.unread:,} rows had dates that could not be read"
+                    rec.complete = False
+                else:
+                    rec.status = "error" if rec.error else "empty"
+                    if rec.status == "empty" and window.first is not None:
+                        rec.error = (f"no readings in the dates asked for; the dataset runs from "
+                                     f"{window.first:%Y-%m-%d} to {window.last:%Y-%m-%d}")
                 rec.records = 0
                 return rec
             df = pd.DataFrame(records)
-            if opts.start_date or opts.end_date:
-                date_cols = [c for c in df.columns if any(k in c.lower() for k in ("date", "time", "monitoring"))]
-                if date_cols:
-                    from hydroswift.sources.nwdp.helpers import parse_nwdp_dates
-                    ts = parse_nwdp_dates(df[date_cols[0]])  # NWDP uses DD-MM-YYYY
-                    keep = pd.Series(True, index=df.index)
-                    if opts.start_date:
-                        keep &= ts >= pd.Timestamp(opts.start_date)
-                    if opts.end_date:
-                        keep &= ts <= pd.Timestamp(opts.end_date)
-                    df = df[keep.fillna(False)]
-                    rec.filtered_client_side = True  # portal has no server-side date filter here
-                else:
-                    rec.error = (rec.error or "") + " no date column found; date range not applied"
+            rec.filtered_client_side = window.applied  # portal has no server-side date filter here
+            if window.active and not window.column:
+                rec.error = (rec.error or "") + " no date column found; date range not applied"
+            if window.unread:
+                rec.complete = False
+                rec.error = "; ".join(filter(None, [rec.error, f"{window.unread:,} rows had dates that "
+                                                               "could not be read and were left out"]))
             if df.empty:
                 rec.status, rec.records = "empty", 0
                 return rec
@@ -357,7 +416,10 @@ class CwcAdapter:
     def search(self, query, location):
         from hydroswift.sources.cwc_ffs import load_station_table
         st = SourceStatus(self.name, endpoint=self.endpoint)
-        if query and not any(w in query.lower() for w in _CWC_WL_WORDS):
+        category = parse_category(query)
+        serves = (category in ("river", "water_level", "discharge") if category
+                  else any(w in str(query).lower() for w in _CWC_WL_WORDS))
+        if query and not serves:
             st.note = f"CWC FFS serves only water level and discharge; '{query}' does not match, source skipped."
             return [], st
         df = load_station_table(refresh=False)
@@ -431,7 +493,9 @@ class RsmsAdapter:
 
     def search(self, query, location):
         st = SourceStatus(self.name, endpoint=self.endpoint)
-        if not query or not any(w in query.lower() for w in _RSMS_WORDS):
+        category = parse_category(query)
+        asked = category == "reservoir" if category else any(w in str(query or "").lower() for w in _RSMS_WORDS)
+        if not asked:
             st.note = "only listed for reservoir/storage queries"
             return [], st
         if location:
@@ -484,67 +548,110 @@ class WrisAdapter:
         from hydroswift.sources.wris_api import WrisClient
         return WrisClient()
 
+    def _datasets(self, query):
+        """WRIS dataset names a search term asks for; empty when WRIS has none."""
+        from hydroswift.sources.wris_api import normalize_wris_variable
+        if not query:
+            return ["River Water Level"]
+        category = parse_category(query)
+        if category:
+            return WRIS_CATEGORY_DATASETS.get(category, [])
+        if "quality" in str(query).lower():
+            return []
+        found = normalize_wris_variable(query)
+        # WRIS reservoir records name a reservoir, not a station, and cannot be fetched this way yet
+        return [found] if found and found != "Reservoir" else []
+
     def search(self, query, location):
-        from hydroswift.sources.wris_api import normalize_wris_variable, VARIABLE_ENDPOINTS
         from hydroswift.sources.cwc_ffs import load_station_table
-        from hydroswift.core.tidy import infer_variable, VARIABLES
 
         st = SourceStatus(self.name, endpoint=self.endpoint)
-        target_var = None
-        if query:
-            target_var = normalize_wris_variable(query)
-            if target_var is None:
-                q_clean = str(query).strip().lower()
-                for k, ep in VARIABLE_ENDPOINTS.items():
-                    if k in q_clean or q_clean in k:
-                        target_var = ep
-                        break
-            if target_var is None:
-                st.note = f"WRIS catalog does not serve '{query}'; skipped."
-                return [], st
-        else:
-            target_var = "River Water Level"
+        datasets = self._datasets(query)
+        if not datasets:
+            hint = "; search one weather variable, e.g. 'temperature'" if parse_category(query) == "weather" else ""
+            if "reservoir" in str(query).lower():
+                hint = "; its reservoir records cannot be listed yet, use NWDP or the CWC reservoir bulletin"
+            st.note = f"WRIS catalog does not serve '{query}'; skipped{hint}."
+            return [], st
 
         df = load_station_table(refresh=False)
-        st.note = f"WRIS OpenAPI station list mapped from metadata catalog for variable '{target_var}'"
-        rows = []
+        matched = []
         for _, r in df.iterrows():
             m = match_location(location, {
                 "basin": r.get("basin"), "state": r.get("state"),
                 "district": r.get("district"), "river": r.get("river"),
             })
-            if m is None:
+            if m is not None:
+                matched.append((r, m))
+
+        rows, notes = [], []
+        for dataset in datasets:
+            if dataset == "Ground Water Level":
+                rows.extend(self._districts(matched, df))
+                notes.append("WRIS groundwater is listed by district (every CGWB well in it); districts are "
+                             "those of the CWC station table, so some may be missing")
                 continue
-            canonical = infer_variable(target_var) or "water_level"
-            unit = VARIABLES.get(canonical, ("m", ""))[0]
-            rows.append({
-                "Source": self.name,
-                "Title": str(r.get("name", "")),
-                "Location": f"{r.get('basin', '')}, {r.get('state', '')}",
-                "Variable": target_var,
-                "Resolution": "Sub-daily / daily observations",
-                "ID": str(r.get("code", "")),
-                "lat": r.get("lat"), "lon": r.get("lon"),
-                "Unit": unit,
-                "CoverageStart": None, "CoverageEnd": None, "CoverageKnown": False,
-                "Provider": "India-WRIS / CWC",
-                "Endpoint": f"{self.endpoint}/Dataset/{target_var}",
-                "MatchedOn": m,
-                "Inferred": "Resolution,Unit,Coverage",
-                "_state": str(r.get("state", "")),
-                "_district": str(r.get("district", "")),
-                "_basin": str(r.get("basin", "")),
-                "_river": str(r.get("river", "")),
-                "_var": target_var,
-            })
+            notes.append(f"WRIS entries for '{dataset}' reuse the CWC station table; WRIS was not queried, "
+                         "so a station may have no WRIS data for this variable")
+            # a search listing a station twice gives the second dataset its own ID
+            rows.extend(self._station_row(r, m, dataset, own_id=dataset != datasets[0]) for r, m in matched)
+        st.note = "; ".join(notes)
         st.rows = len(rows)
         return rows, st
+
+    def _row(self, dataset, **values):
+        from hydroswift.core.tidy import wris_variable, VARIABLES
+        canonical = wris_variable(dataset)
+        return {
+            "Source": self.name,
+            "Variable": dataset,
+            "Unit": VARIABLES[canonical][0] if canonical else None,
+            "CoverageStart": None, "CoverageEnd": None, "CoverageKnown": False,
+            "Endpoint": f"{self.endpoint}/Dataset/{dataset}",
+            "Inferred": "Station list,Variable availability,Resolution,Unit,Coverage",
+            "_var": dataset,
+            **values,
+        }
+
+    def _station_row(self, r, matched_on, dataset, own_id=False):
+        return self._row(
+            dataset, Title=str(r.get("name", "")), Location=f"{r.get('basin', '')}, {r.get('state', '')}",
+            Resolution="Sub-daily / daily observations", 
+            ID=f"{r.get('code', '')}:{_slug(dataset)}" if own_id else str(r.get("code", "")),
+            lat=r.get("lat"), lon=r.get("lon"), Provider="India-WRIS / CWC", MatchedOn=matched_on,
+            _state=str(r.get("state", "")), _district=str(r.get("district", "")),
+            _basin=str(r.get("basin", "")), _river=str(r.get("river", "")))
+
+    def _districts(self, matched, table):
+        """One groundwater entry per district. CGWB wells have their own codes, known only after a fetch."""
+        key = lambda r: (str(r.get("state", "")).strip(), str(r.get("district", "")).strip())  # noqa: E731
+        wanted = {}
+        for r, m in matched:
+            state, district = key(r)
+            if state and district and "nan" not in (state.lower(), district.lower()):
+                wanted.setdefault((state, district.lower()), (district, m))
+        basins = {}
+        for _, r in table.iterrows():
+            state, district = key(r)
+            basins.setdefault((state, district.lower()), {})[str(r.get("basin", ""))] = None
+        rows = []
+        for (state, low), (district, m) in sorted(wanted.items()):
+            names = list(basins.get((state, low), {}))
+            shown = district.title()
+            rows.append(self._row(
+                "Ground Water Level", Title=f"{shown} district: all CGWB wells",
+                Location=f"{' / '.join(names)}, {state}", Resolution="As each well reports",
+                ID=f"CGWB:{state}/{shown}", lat=None, lon=None, Provider="India-WRIS / CGWB",
+                MatchedOn=m, _state=state, _district=district, _basin="", _river="", _basins=names))
+        return rows
 
     def fetch(self, row, opts: FetchOptions) -> FetchRecord:
         from datetime import date, timedelta
         rec = FetchRecord(self.name, str(row["ID"]), str(row["Title"]), endpoint=row.get("Endpoint") or self.endpoint)
         client = self._client()
         var = row.get("_var") or row.get("Variable") or "River Water Level"
+        rec.dataset, rec.windowed = var, True
+        wells = var == "Ground Water Level"  # a district's CGWB wells, not one station
         state = row.get("_state")
         district = row.get("_district")
         basin = row.get("_basin")
@@ -563,14 +670,19 @@ class WrisAdapter:
         rec.req_start, rec.req_end = start_date, end_date
 
         try:
-            records = []
+            def _page(read, total):
+                _emit(opts, "page", rec, read=read, total=total)
             if state and district:
+                asked = _WRIS_RENAMED.get(district.strip().lower(), district) if wells else district
                 records = client.fetch_admin(
                     variable=var,
                     state_name=state,
-                    district_name=district,
+                    district_name=asked,
                     start_date=start_date,
                     end_date=end_date,
+                    cancel=opts.cancel,
+                    progress=_page,
+                    **({"agency_name": "CGWB"} if wells else {}),
                 )
             elif basin and tributary:
                 records = client.fetch_basin(
@@ -579,26 +691,52 @@ class WrisAdapter:
                     tributary_name=tributary,
                     start_date=start_date,
                     end_date=end_date,
+                    cancel=opts.cancel,
+                    progress=_page,
                 )
+            else:
+                rec.status, rec.records = "error", 0
+                rec.error = "station has no state/district or basin/river, so WRIS cannot be queried"
+                return rec
+
+            info = getattr(client, "last_fetch", None)
+            info = info if isinstance(info, dict) else {}
+            rec.complete = info.get("complete", True)
+            if not rec.complete:
+                rec.error = info.get("error")
+            if info.get("cancelled"):
+                rec.status = "cancelled"
+                return rec
 
             if not records:
-                rec.status, rec.records = "empty", 0
+                rec.status, rec.records = ("empty" if rec.complete else "error"), 0
+                if wells:
+                    rec.error = rec.error or (f"no CGWB readings for district '{district}' in these dates; "
+                                              "India-WRIS may spell the district differently")
                 return rec
 
             df = pd.DataFrame(records)
-            sid = str(row["ID"]).strip().lower()
-            if "stationCode" in df.columns:
-                matches = df["stationCode"].astype(str).str.strip().str.lower() == sid
-                if matches.any():
-                    df = df[matches]
-
-            if df.empty:
-                rec.status, rec.records = "empty", 0
+            if "stationCode" not in df.columns:
+                rec.status, rec.records = "error", 0
+                rec.error = "WRIS reply has no stationCode, so rows cannot be attributed to a station"
                 return rec
+            if not wells:
+                # WRIS answers for a whole district/tributary: keep this station only
+                sid = _wris_code(row["ID"]).lower()
+                total = len(df)
+                df = df[df["stationCode"].astype(str).str.strip().str.lower() == sid]
+                if df.empty:
+                    rec.status, rec.records = ("empty" if rec.complete else "error"), 0
+                    rec.error = rec.error or (f"WRIS returned {total} rows for the area, none for station "
+                                              f"{_wris_code(row['ID'])}")
+                    return rec
 
             outdir = os.path.join(opts.output_dir, "wris", _slug(state or basin or "all"))
             os.makedirs(outdir, exist_ok=True)
-            fname = f"{_slug(row['ID'])}_{_slug(var)}.{opts.format}"
+            # the dates asked for are part of the name, so another range cannot overwrite this file
+            span = "_".join(pd.Timestamp(d).strftime("%Y%m%d") for d in (start_date, end_date))
+            name = row["ID"] if wells else _wris_code(row["ID"])
+            fname = f"{_slug(name)}_{_slug(var)}_{span}.{opts.format}"
             path = os.path.join(outdir, fname)
 
             if opts.format == "csv":
@@ -621,6 +759,14 @@ class WrisAdapter:
             rec.status, rec.error = "error", str(e)
 
         return rec
+
+
+# districts the station table still lists under a former name (checked against India-WRIS)
+_WRIS_RENAMED = {"cuddapah": "Kadapa"}
+
+
+def _wris_code(entry_id) -> str:
+    return str(entry_id).split(":")[0].strip()
 
 
 def _has_rc(get_rc_row, r) -> bool:
@@ -681,13 +827,16 @@ def search_catalog(query=None, location=None, sources=None, *, period=None,
                         parts = [x.strip() for x in str(row["Location"]).split(",")]
                         base, st_ = parts[0], (parts[1] if len(parts) > 1 else "")
                         val = base if key == "basin" else st_
-                        if val.lower() == wl:
+                        values = row.get("_basins") if key == "basin" and row.get("_basins") else [val]
+                        if wl in [str(v).lower() for v in values]:
                             keep.append(row)
                     st.dropped[f"not_{key}={want}"] = len(r) - len(keep)
                     r = keep
         if id_set:
             before = len(r)
-            r = [x for x in r if str(x["ID"]).lower() in id_set]
+            # a WRIS station can be asked for by its code alone, whatever the dataset
+            r = [x for x in r if str(x["ID"]).lower() in id_set
+                 or (n == "WRIS" and _wris_code(x["ID"]).lower() in id_set)]
             if before - len(r):
                 st.dropped["not_in_ids"] = before - len(r)
         if lo or hi:
@@ -736,7 +885,7 @@ def estimate_catalog(table: pd.DataFrame, *, network: bool = True) -> pd.DataFra
     return out
 
 
-def _find_prior(output_dir, rec_key, lo, hi):
+def _find_prior(output_dir, rec_key, lo, hi, dataset=None):
     """Return a saved item from an earlier manifest with the same ID and requested range whose file still exists."""
     for mf in sorted(Path(output_dir).glob("manifest*.json"), key=lambda p: p.stat().st_mtime, reverse=True):
         try:
@@ -744,6 +893,15 @@ def _find_prior(output_dir, rec_key, lo, hi):
         except Exception:
             continue
         for it in items:
+            # WRIS files saved without a completeness mark predate station filtering: never reuse
+            if it.get("source") == "WRIS" and it.get("complete") is not True:
+                continue
+            # earlier versions paged through WRIS, which loses rows
+            if it.get("source") == "WRIS" and it.get("windowed") is not True:
+                continue
+            # one WRIS station ID serves every variable; unmarked files may also hold another one
+            if it.get("source") == "WRIS" and (not dataset or it.get("dataset") != dataset):
+                continue
             if (it.get("source"), it.get("id")) == rec_key and (it.get("status") == "saved" or (it.get("status") == "skipped" and it.get("reused"))) \
                and it.get("req_start") == lo and it.get("req_end") == hi \
                and it.get("complete") is not False and it.get("path") and Path(it["path"]).exists():
@@ -753,7 +911,7 @@ def _find_prior(output_dir, rec_key, lo, hi):
 
 def fetch_catalog(table: pd.DataFrame, *, output_dir="output", period=None, start_date=None, end_date=None,
                   format="csv", overwrite=False, quiet=True, manifest=True, rc_discharge=True,
-                  resume=True, progress=None, cancel=None, max_records: Optional[int] = 50000,
+                  resume=True, progress=None, cancel=None, max_records: Optional[int] = DEFAULT_MAX_RECORDS,
                   workers: int = 1) -> pd.DataFrame:
     """Download every row of a catalog table; return one FetchRecord row per item.
 
@@ -780,10 +938,14 @@ def fetch_catalog(table: pd.DataFrame, *, output_dir="output", period=None, star
             base.status, base.error = "error", f"no adapter for source {src!r}"
             return base
         _emit(opts, "item_start", base, index=i, total=n)
-        prior = None if (overwrite or not resume) else _find_prior(opts.output_dir, (str(src), str(row.get("ID"))), start_date, end_date)
+        dataset = (row.get("_var") or row.get("Variable") or "River Water Level") if src == "WRIS" else None
+        prior = None if (overwrite or not resume) else _find_prior(
+            opts.output_dir, (str(src), str(row.get("ID"))), start_date, end_date, dataset)
         if prior:
             base.status, base.path, base.records, base.reused = "skipped", prior["path"], prior.get("records"), True
             base.start, base.end = prior.get("start"), prior.get("end")
+            base.complete = prior.get("complete")
+            base.dataset, base.windowed = dataset, prior.get("windowed")
             base.error = "already downloaded for this exact request (see earlier manifest); use overwrite=True to redo"
             rec = base
         else:
@@ -840,12 +1002,17 @@ def _version() -> str:
         return "unknown"
 
 
-def save_catalog(table: pd.DataFrame, path) -> str:
-    """Write a catalog and its provenance (query, per-source status) to JSON."""
+def catalog_json(table: pd.DataFrame) -> str:
+    """A catalog and its provenance (query, per-source status) as JSON text."""
     doc = {"hydroswift": _version(), "saved": _now(), "attrs": table.attrs,
            "rows": json.loads(table.to_json(orient="records", date_format="iso"))}
+    return json.dumps(doc, indent=2, default=str)
+
+
+def save_catalog(table: pd.DataFrame, path) -> str:
+    """Write :func:`catalog_json` to a file that ``load_catalog`` can read."""
     Path(path).parent.mkdir(parents=True, exist_ok=True)
-    Path(path).write_text(json.dumps(doc, indent=2, default=str))
+    Path(path).write_text(catalog_json(table))
     return str(path)
 
 

@@ -529,10 +529,13 @@ def create_map(
     const sourceGroups = {{}};
     const markerIndex = {{}};
 
+    // the grouping plugin is a separate download; without it, plain markers are still drawn
+    const canCluster = clusterEnabled && typeof L.markerClusterGroup === "function";
+
     stations.forEach(s => {{
       const src = s.source || "Other";
       if (!sourceGroups[src]) {{
-        sourceGroups[src] = clusterEnabled ? L.markerClusterGroup({{
+        sourceGroups[src] = canCluster ? L.markerClusterGroup({{
           showCoverageOnHover: false,
           maxClusterRadius: 40
         }}) : L.layerGroup();

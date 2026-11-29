@@ -1,6 +1,79 @@
 # Changelog
 
-## Unreleased — unified engine (breaking)
+## Unreleased
+
+* **Save search results to JSON** now downloads `catalog.json` through the browser instead of writing it into the download folder, so a path typed on the page is not used for it.
+
+### India-WRIS downloads were incomplete
+
+* **Fixed: long India-WRIS downloads lost and repeated readings while being marked complete.** The portal's paging repeats and drops rows and sometimes answers "no data" part way. HydroSwift now asks for short date windows and asks again when a window comes back empty.
+* India-WRIS files saved by earlier versions are not reused, and **Analysis** warns that they may be incomplete. Download them again.
+
+### Search by kind of data
+
+* **Fixed: a search for water quality (and other variables) returned unrelated datasets.** The NWDP portal matches any single word, so "water quality" listed every title containing "water". HydroSwift now sorts the datasets itself.
+* The dashboard's **Variable** list is now **Data**: River data, River: water level, River: discharge, Reservoir data, Groundwater data, Water quality data, Rainfall data, Weather data, or a custom keyword (all words must match). The same names work in `hs.search` and `hyswift search`; `water level` now means river and canal levels only.
+* India-WRIS no longer lists reservoir rows: its reservoir records have no station code, so those downloads could not work.
+* India-WRIS groundwater works: one entry per district, downloading every CGWB well in it.
+* Fixed: river level, discharge and weather files published by a "Ground Water Department" were loaded as groundwater.
+* The groundwater chart draws each reported series separately and warns when signs are mixed.
+* **Filter data** in Analysis replaces the gauge-zero tick box and spike field, and adds a choice for groundwater signs that applies to every analysis, including Summary, Compare and Monthly.
+
+### India-WRIS variables
+
+* **Fixed: WRIS groundwater downloads fetched river water level.** Files saved that way are no longer loaded or reused. Download them again.
+* Fixed: soil moisture, snowfall, evapotranspiration and sediment were labelled `water_level`. They are now separate variables, and an unrecognised WRIS file is reported instead of being called water level.
+* A wind speed or evaporation search no longer returns wind direction or evapotranspiration from WRIS. Wind direction has its own variable.
+* Fixed: a repeat WRIS download for another variable could reuse the first variable's file. WRIS files from before this change are downloaded again rather than reused.
+
+### Documentation
+
+* The documentation site now includes the **Web Dashboard** guide.
+* Command, API and notebook examples are corrected to match the code (`--source`, `--rows 0-5`, output formats, signatures), and known limits are listed under **Roadmap and Limits**.
+
+### Dashboard layout
+
+* The sidebar is gone: search is one row at the top.
+* Results table and map sit side by side, with the selection buttons above the table and **Download** directly below it; format is under **Options**.
+* Top bar: **Find & download**, **Analysis**, **Reservoirs**, the **Advanced** switch and **Preferences**.
+* **Analysis → Load earlier downloads** reads every manifest in a download folder and loads the files you tick.
+* **Download** asks where to save with the system folder window. The folder can also be chosen or typed under **Options**.
+* **Clear selection** is gone: each new search starts with an empty selection, and **Unselect shown** remains.
+* Sources are listed as NWDP, India-WRIS, CWC. **Location** no longer repeats the organisation for NWDP datasets, and the **ID** column is gone from the table.
+* **Fixed: NWDP downloads with a date range dropped every reading that had a clock time** (`DD-MM-YYYY HH:MM`) and reported the item as empty. Such downloads must be run again. The same fix stops day and month being swapped when those files are loaded. The To date now includes the whole day.
+* NWDP downloads apply the date range to the whole dataset, not to its first 50,000 rows. The limit is now 500,000 rows *kept* per item, and an item that reaches it is marked incomplete.
+* The per-source count boxes are gone from the results; a warning still names any source that failed or is partial.
+* Maps still show station markers (ungrouped) when the marker-grouping library cannot be downloaded.
+* India-WRIS file names now carry the requested dates, so a download of another range no longer overwrites the earlier file.
+* **From** and **To** are calendar date pickers, so a search or download can cover part of a year.
+* A new search no longer clears the data in Analysis; the next download or load replaces it.
+
+### Analysis, Advanced mode and footer
+
+* **Visualize:** summary and completeness, daily/monthly/annual aggregation, station comparison, monthly pattern, warning and danger exceedance events, FDC from daily means, optional exclusion of gauge-zero readings and spikes, CSV download of tables.
+* **API and CLI:** `hs.summary()`, `hs.resample()` and `hyswift stats`.
+* **Data flag:** CWC stage equal to the gauge zero is marked `qc:gauge_zero` in `flag` (values unchanged).
+* **Advanced mode:** a docked terminal panel with the source log (hidden in normal mode) and a console for `hyswift` commands that update the page. It is not a shell, and is off unless the dashboard listens on localhost.
+* **Changed:** `hyswift-gui` now listens on localhost only. Footer is one line; the disclaimer and source links are in About.
+
+### Dashboard usability
+
+* Tick individual stations in **Select Stations** (nothing is pre-selected; the pop-up is gone).
+* Each source's status, skipped rows and assumptions are shown after a search.
+* Downloads run in the background with progress, **Cancel** and **Retry failed**; **Estimate size** asks sources for record counts.
+* Year inputs are validated; the layout stacks on narrow screens.
+* Map Layers, Select Stations and Visualize are a view switch that stays put (tabs jumped back to the map on each change).
+
+### Data-correctness fixes
+
+* **WRIS:** only the requested station's rows are saved (previously a whole district's rows could be saved under one station). Request failures are reported as errors, all pages are read, and search entries state that they reuse the CWC station table. Re-download WRIS files made with earlier versions.
+* **WRIS tidy data:** `method` is `observed`; the acquisition mode (manual/telemetry) moved to `flag`.
+* **WRIS water levels:** gauge readings above a local zero are now the separate variable `gauge_height`; they were mixed with sea-level elevations under `water_level`. The WRIS series name is kept in `flag`. Earlier files held at most the first 1,000 rows of a district reply.
+* **Rating curves:** discharge estimated from stage is no longer fitted (dashboard and `plot(kind="rating_curve")`).
+* **Dashboard:** Parquet/GeoPackage/JSON now write a combined file (station files stay CSV); CWC warning/danger lines are drawn; plots match variables exactly and keep sources separate.
+* **CWC:** `format="json"` now writes a file instead of reporting success without one. `merge()` also writes `.json`.
+
+### Unified engine (breaking)
 
 * **GUI rebuilt as one Find -> Review -> Get -> Use screen** on the shared engine: source-status strip, provenance columns (matched on, coverage, not stated by source), request list, size estimate, progress with Cancel, run results with plot and merge. The Configuration, Results and Unified Search tabs are gone.
 **One workflow: Find -> Review -> Get -> Use** (`search` -> `estimate` -> `fetch` -> `load`).

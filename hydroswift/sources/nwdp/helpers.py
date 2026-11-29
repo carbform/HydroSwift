@@ -82,16 +82,18 @@ def nwdp_datasets(query: str = None, org: str = None, group: str = None):
 
 
 def parse_nwdp_dates(series):
-    """Parse a date column. NWDP uses DD-MM-YYYY; ISO strings are left to pandas.
+    """Parse a date column. NWDP writes DD-MM-YYYY, usually with a clock time; ISO is also seen.
 
-    Each value is tried as DD-MM-YYYY first, then as ISO/default, so neither
-    format is misread (``dayfirst=True`` alone flips ISO month/day).
+    The day-first formats are tried explicitly and ISO last, so neither is misread
+    (``dayfirst=True`` alone flips ISO month/day).
     """
     s = series.astype(str).str.strip()
-    out = pd.to_datetime(s, format="%d-%m-%Y", errors="coerce")
-    rest = out.isna()
-    if rest.any():
-        out[rest] = pd.to_datetime(s[rest], errors="coerce", format="ISO8601")
+    out = pd.to_datetime(s, format="%d-%m-%Y %H:%M", errors="coerce")
+    for fmt in ("%d-%m-%Y", "%d-%m-%Y %H:%M:%S", "ISO8601"):
+        rest = out.isna()
+        if not rest.any():
+            break
+        out[rest] = pd.to_datetime(s[rest], errors="coerce", format=fmt)
     return out
 
 

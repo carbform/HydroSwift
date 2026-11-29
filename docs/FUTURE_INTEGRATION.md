@@ -1,42 +1,31 @@
-# India-WRIS API for Future versions
+# Roadmap and Known Limits
 
-The official India-WRIS APIs (`https://nwdp.nwic.gov.in/dataset_api/home_api_page`) are still UI-based, need some time to correctly integrate them into HydroSwift. 
+What HydroSwift cannot do yet.
 
-It is intended as a roadmap for future v1.x or v2.0 upgrades.
+## India-WRIS
 
-## 1. Missing Time Series Variables
+* Search does not query WRIS: entries reuse the CWC station table, so WRIS-only stations are not listed and a listed station may have no WRIS data.
+* Station metadata from WRIS (state and district lists) is not used for discovery.
+* WRIS groundwater is listed by district, using the districts of the CWC station table, so districts without a CWC station are missing and single wells cannot be picked before download. A renamed district may return nothing.
+* Groundwater signs differ: telemetry readings are usually negative and manual ones positive. Files keep them as reported; choose how to treat them under **Filter data** before reading averages.
+* Water quality files download but are not yet read into Analysis or `hs.load`.
+* WRIS has no wind speed or pan evaporation dataset. Wind **direction** and **evapotranspiration** are separate variables.
+* The labels for soil moisture, snowfall, evapotranspiration, sediment and wind direction have not been checked against live WRIS data.
+* WRIS reservoir records name a reservoir instead of a station, so they are not listed yet. Use NWDP or the CWC reservoir bulletin.
+* Level and discharge listed together give the second one an ID like `<station>:River_Water_Discharge`.
 
-HydroSwift currently supports 9 core hydrological and meteorological parameters (discharge, water level, rainfall, temperature, humidity, solar radiation, sediment, atmospheric pressure, groundwater). 
+* The portal sometimes answers "no data" for dates that have readings. HydroSwift asks again, in halves, but cannot prove a gap is real.
+* Long ranges are read in short windows: about a minute for one district-year of groundwater.
 
-The WRIS internal APIs expose 4 additional variables that can be integrated using the exact same `/CommonDataSetMasterAPI/getCommonDataSetByStationCode` pipeline currently powering HydroSwift:
+## NWDP
 
-| Parameter | WRIS Dataset Code | Recommended CLI Flag |
-|---|---|---|
-| Snowfall | `SNOWFALL` | `-snow` |
-| Wind Direction | `WIND_DIR` | `-wind` |
-| Evapotranspiration | `EVAPTRAN` | `-et` |
-| Soil Moisture | `SOILMOIS` | `-sm` |
+* The portal has no date filter, so a short date range still reads the whole resource.
+* Results carry no coordinates, so they are not drawn on maps and are left out of GeoPackage output.
+* `xlsx` output is not available.
 
-Requires adding these codes to `swift_app/cli.py` (`DATASETS`) and `swift_app/api.py` (`DATASET_ALIAS`, `WRIS_UNITS`), ensuring argument parsers map them correctly.
+## CWC
 
-## 2. Master Administrative APIs (States & Districts)
+* The station list is a packaged table, refreshed with `hs.refresh_cwc_stations()`.
+* Discharge is only estimated from stage with rating curves.
 
-HydroSwift's current WRIS discovery workflow exclusively uses the **Basin -> Tributary -> River -> Agency** hierarchy to find stations. 
-
-The WRIS API also exposes Master Administrative endpoints that allow navigation by geopolitical bounds instead of hydrological bounds:
-
-* `/masterState/StateList` - Retrieves all Indian States and their IDs.
-* `/masterDistrict/getDistrictbyState` - Retrieves all Districts given a State ID.
-
- The current `wris_client.py` is fully capable of hitting these endpoints (via simple `POST` requests). However, wiring them up into `wris.stations()` and `wris.download()` to support filters like `state="Gujarat"` requires adapting the primary discovery loop to support an administrative constraint. (A similar feature is already implemented native to the CWC module!).
-
-## 3. Public WRIS Developer APIs vs Internal Portal APIs
-
-Currently, `wris_client.py` scrapes its data from the semi-undocumented endpoints powering the `https://nwic.in/wris/#/timeseriesdata` web portal (`/v2/` / CommonDataSetMasterAPI). 
-
-The WRIS portal also recently released official Public Developer APIs (`https://nwdp.nwic.gov.in/dataset_api/home_api_page` / Telemetry Data Service). 
-
-**Future consideration:**
-
-* **Pros of migrating to public v3 API:** Stable contracts, proper swagger documentation.
-* **Cons of migrating:** The public APIs have different shapes, stricter rate limits, and sometimes mandate authentication/API tokens which ruins the zero-config nature of HydroSwift. 
+Requests and fixes are welcome on [GitHub](https://github.com/carbform/HydroSwift/issues).

@@ -2,81 +2,75 @@
 
 The HydroSwift Dashboard is a modern, publication-grade hydrological analysis studio built on Streamlit with a clean, high-contrast subtle neobrutal aesthetic (IBM Plex Mono typography, tactile controls, and hairline borders).
 
-Start the studio from the command line:
+Install the dashboard extra once, then start it from the command line:
 ```bash
+pip install -e ".[gui]"
 hyswift gui
 # or directly:
 hyswift-gui
 ```
-The studio launches automatically in your browser at `http://localhost:8501`.
+It opens in your browser, usually at `http://localhost:8501`, and listens on this computer only.
 
 ---
 
-## Top Navigation & Modular Architecture
+## Layout
 
-HydroSwift decouples station-level observational discovery from national reservoir storage tracking via a top-level module switcher:
+A single top bar holds the three views (**Find & download**, **Analysis**, **Reservoirs**), the **Advanced** switch and **Preferences** (dark mode, help, about). There is no sidebar.
 
-1. **Hydrology Data**: Spatial boundary search, catalog discovery, multi-format downloading, auto-zooming Leaflet map, and interactive visualizers.
-2. **Reservoir Status**: Central Water Commission (CWC) Real-Time Reservoir Storage Monitoring System (RSMS) live bulletin and national capacity map.
-3. **Help & About**: Instant popovers in the top header with step-by-step workflow guides, official government API links, author profiles, and statutory disclaimers.
-4. **Dark Mode Toggle**: High-contrast dark theme toggle with instant stylesheet re-injection.
+## Find & download
+
+1. **Search row**: *Search by* river basin, state or keyword; the place; **Data** (river, reservoir, groundwater, water quality, rainfall, weather, or a custom keyword); **From** and **To** dates (calendar pickers, or type `YYYY-MM-DD`); **Sources**; **Search**.
+2. **Results table** (left; NWDP, then India-WRIS, then CWC): for NWDP datasets, **Location** is the state or basin named in the title and the organisation is under **Provider**. Tick stations; **Select all shown** and **Unselect shown** above it, with filters by words or source. Nothing is selected automatically, and each **Search** starts with an empty selection.
+3. **Download (n)** (below the table): runs in the background with progress, **Cancel download**, and **Retry** for failed or incomplete items. It opens your system's folder window; cancelling it downloads nothing. When the dashboard is reached from another computer, or no window can be shown, files go to the folder set under **Options**. **Options** holds the download folder (type it or press **Browse…**; the folder window from **Download** starts there), the format (`csv`, `parquet`, `gpkg`, `json`; station files stay CSV), **Estimate size** and **Save search results to JSON** (your browser downloads `catalog.json`).
+4. **Map** (right): stations by source; **Layers** toggles the India boundary, CWC basins and major aquifers. In narrow windows the map moves below the table.
+   * **India National Boundary**: official survey boundary (clicks disabled so markers are never shadowed).
+   * **CWC River Basins**: Central Water Commission major basin polygons; the map zooms to the chosen basin.
+   * **Major Aquifers**: CGWB / India-WRIS hydrogeological aquifer systems.
+   * Markers are coloured by source and sit in their own pane (`stationPane`), so popups stay clickable.
+
+Water quality comes from NWDP only, and its files are not yet shown in **Analysis**. India-WRIS lists groundwater by district: ticking one downloads every CGWB well in it, which takes about a minute per year of data.
+
+The number of results is shown above the table; a source that failed or returned only part of its results raises a warning naming it. Details are in the **Source log** of Advanced mode.
+
+## Analysis
+
+### Load earlier downloads
+Open **Load earlier downloads**, choose the folder you downloaded into (the one holding `manifest.json`), tick files and press **Load**. All manifests in the folder are read. Where two files cover the same station and time, the newer file's reading is used. Some India-WRIS files saved by older versions are left out (wrong station or river readings saved as groundwater). Others are listed with a warning that they may be missing or repeating readings. Download both kinds again. Available only when the dashboard runs on your own computer (localhost).
+
+Data in Analysis stays when you run a new search; the next download or load replaces it.
+Pick a station and an analysis:
+* **Time series**: stage and discharge with CWC warning/danger lines; as reported, daily, monthly or annual; range slider.
+* **Summary & data quality**: statistics, completeness, longest gap, gauge-zero count.
+* **Compare stations**: one variable across stations.
+* **Monthly pattern**: spread by month (totals for rainfall) and departure from that month's average.
+* **Warning & danger exceedance**: events with start, end, hours and peak, timed from reading timestamps.
+* **Flow duration curve**: from daily mean discharge.
+* **Rating curve**: observed discharge only; estimated discharge is never fitted.
+* **Rainfall** and **Groundwater**.
+
+**Filter data** corrects what every analysis uses, and the page says how many readings it changed or excluded:
+
+* leave out readings equal to the station's gauge zero;
+* leave out spikes above a limit you set;
+* for groundwater, choose how to treat signs: as reported, all as depth (drops the minus sign, so a level above ground would be misread), positive readings only, or negative readings only.
+
+Downloaded files are never changed.
 
 ---
 
-## Module 1: Hydrology Data
+## Advanced Mode
 
-### 1. Sidebar Boundary & Scope
-* **Hydrological (Basin)**: Query by official CWC River Basin (e.g., Cauvery, Ganga, Godavari, Krishna, Narmada, Mahanadi). The engine automatically cross-discovers constituent administrative state datasets from NWDP.
-* **Administrative (State)**: Query by Indian State or Union Territory (e.g., Karnataka, Maharashtra, Odisha). Intersecting river basins are automatically identified.
-* **All / Custom**: Free-form keyword search across rivers, districts, and station locations.
+Turn on **Advanced** (top right) for a terminal panel docked at the bottom of the window. **Source log** shows what each source returned, skipped or assumed; **Console** takes commands that update the page above:
 
-### 2. Hydrological Variables & Data Sources
-* **Variable Dropdown**: Filter by *Water level*, *Discharge*, *Rainfall*, *Groundwater level*, *Water quality*, *All Variables*, or specify a custom keyword.
-* **Data Sources**:
-  * **CWC Flood Forecasting System (FFS)**: Real-time river water levels and rating-curve discharge.
-  * **India-WRIS OpenAPI 3.0**: Official REST API endpoints for national observation networks.
-  * **NWDP Open Data**: CKAN open data portal for groundwater monitoring wells, rainfall, and climate parameters.
-* **Search & Discover**: Triggers catalog discovery across all enabled sources and constituent spatial boundaries.
+```text
+search --basin Cauvery --source CWC --period 2024:2024
+select 0,1
+get
+plot muthankera --kind exceedance
+stats --freq monthly --out monthly.csv
+```
 
-### 3. Discovery Pop-Up Modal
-Upon completing catalog search, an automatic pop-up modal card appears:
-* Shows total datasets & stations discovered.
-* Batch selection shortcuts: **Select All**, **First 10 Stations**, **View on Map**, and **Close Pop-up**.
-* Catalog preview table displaying Source, Title, Location, Variable, and Temporal Resolution.
-
-### 4. Top Download Action Bar
-Located directly at the top of the main screen (not hidden in the sidebar):
-* **Download Selected**: One-click primary download trigger for all selected stations.
-* **Format Selector**: Export directly to `csv`, `parquet`, `gpkg` (GeoPackage), or `json`.
-* **Destination Folder**: Configurable target folder path with a native **Browse…** OS directory picker button (`choose_folder`).
-* **Live Progress**: Progress bar reporting completed downloads, per-file record counts, and provenance logging to `manifest.json`.
-
----
-
-## Main Workspace Tabs
-
-### Tab 1: Map Layers
-Interactive auto-zooming Leaflet map powered by official vector shapefiles:
-* **Official Overlays**:
-  * **India National Boundary**: Official survey boundary of India (interactive clicks disabled so markers are never shadowed).
-  * **CWC River Basins**: Central Water Commission major basin polygons with automated auto-zoom bounding box fitting.
-  * **Major Aquifers**: CGWB / India-WRIS hydrogeological aquifer systems.
-* **Marker Coloring**: Automatically color-coded by source (CWC: blue, WRIS: green, NWDP: orange).
-* **Dedicated Map Panes**: Station and reservoir markers sit in `stationPane` (`zIndex: 650`), ensuring marker popups are unconditionally clickable without polygon interference.
-
-### Tab 2: Discovered Catalog
-* Search and filter table with keyword searching.
-* Shows Source, Station Title, Location, Variable, Resolution, Temporal Coverage, and Provider.
-* Quick selection shortcuts: *First 5 Stations*, *First 10 Stations*, *Add Filtered*, *Select All*.
-* Export catalog summary directly to `catalog.json`.
-
-### Tab 3: Visualize
-Publication-grade interactive plots rendered with Plotly:
-1. **Stage & Discharge Hydrograph**: Synchronized dual-axis plot showing river stage (meters) on the primary axis and discharge (m³/s) on the secondary axis, with Warning Level and Danger Level threshold lines.
-2. **Stage-Discharge Rating Curve (H-Q)**: Fitted power-law curve ($Q = a(h - h_0)^b$) over synchronized stage-discharge observation pairs.
-3. **Rainfall Hyetograph & Mass Curve**: Inverted bar chart showing precipitation hyetograph paired with cumulative mass curve.
-4. **Flow Duration Curve (FDC)**: Logarithmic discharge exceedance probability curve with marked $Q_{10}$ (high flow), $Q_{50}$ (median flow), and $Q_{90}$ (low flow) percentiles.
-5. **Groundwater Level Hydrograph**: Hydrograph of groundwater depth and water table fluctuations with mean water table reference line, optional inverted Y-axis toggle (mbgl depth convention), and KPI metrics (**Min Level**, **Mean Level**, **Max Level**, **Fluctuation Range**).
+Type `help` for the full list. Searches and downloads made with the mouse are logged as commands. It is not a system shell. It runs only when the dashboard listens on localhost (the default for `hyswift-gui`).
 
 ---
 
@@ -94,8 +88,12 @@ Dedicated national reservoir storage monitoring module:
 
 ---
 
-## Help, About & Credits Footer
+## Preferences, Help & About
 
-* **Help Popover**: Quick reference workflow guide available from the top navigation bar.
-* **About Popover**: Project overview, author profiles, and official API references.
-* **Credits Footer**: Permanent links to [carbform](https://github.com/carbform) ([carbform.github.io](https://carbform.github.io)) and [Bharath Reddy](https://github.com/bharathk113), official government API documentation, and statutory disclaimer.
+**Preferences** (top right) holds:
+
+* **Dark mode**.
+* **Help**: a short workflow guide.
+* **About and disclaimer**: project overview, authors ([carbform](https://github.com/carbform), [Bharath Reddy](https://github.com/bharathk113)), official data sources and the statutory disclaimer.
+
+A one-line footer notes that HydroSwift is not an official CWC product.
