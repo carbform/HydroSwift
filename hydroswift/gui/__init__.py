@@ -7,4 +7,4 @@ providing intuitive access to hydrological data discovery, visualization, and mo
 
 from __future__ import annotations
 
-__version__ = "1.0.0"
+from hydroswift import __version__  # noqa: F401  (one version for the package)

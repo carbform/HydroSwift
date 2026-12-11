@@ -413,18 +413,18 @@ from .banner import print_wish_banner
 
 def cite():
     """Print the banner and citation information."""
+    from . import __version__
+
     print_wish_banner()
     print(
-        """
+        f"""
     If you use HydroSwift in your research, please cite:
 
     Sarat, C., Dash, D., & Kumar, A. (2026).
-    HydroSwift: Automated Retrieval of Hydrological Station Data
-    from India-WRIS and CWC Portals.
-    Journal of Open Source Software.
+    HydroSwift (Version {__version__}) [Computer software].
+    https://github.com/carbform/HydroSwift
 
-    Repository:
-    https://github.com/carbform/swift
+    The same details are in CITATION.cff in the repository.
     """
     )
 

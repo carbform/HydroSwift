@@ -23,7 +23,7 @@ swift_app = ["*.csv"]
 
 [project]
 name = "hydroswift"
-version = "1.0.0"
+version = "1.1.0"
 description = "Fast, unified workflows for hydrological data."
 authors = [{name="Carbform"}]
 requires-python = ">=3.9"

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+* The package now reports version 1.1.0, matching this changelog (it said 1.0.0). `citation.cff` and `hs.cite()` give the same citation and the current repository address; `cite()` no longer names a journal.
+* `hyswift gui` turns off Streamlit's usage statistics as intended (the setting was inside a code comment).
+* `hs.fetch` and `hyswift get` refuse a format they cannot write (only `csv`, `json`, `xlsx`) before downloading anything. India-WRIS used to save CSV text under a `.parquet` name. For Parquet or GeoPackage, use `hs.merge` / `hyswift merge` after downloading.
+* The dashboard map shows only the results the table's filter leaves (**Filter** words and **Sources shown**).
 * **Save search results to JSON** now downloads `catalog.json` through the browser instead of writing it into the download folder, so a path typed on the page is not used for it.
 
 ### India-WRIS downloads were incomplete
