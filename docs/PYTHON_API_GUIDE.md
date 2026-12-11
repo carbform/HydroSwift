@@ -46,7 +46,7 @@ The result is a DataFrame, one row per dataset or station:
 `Inferred` names the fields the source did not state.
 
 !!! note "What a WRIS row means"
-    WRIS search entries reuse the CWC station table; WRIS is not queried during search, so a station may turn out to have no WRIS data for the variable. Groundwater is different: one row per district, which downloads every CGWB well in it. WRIS is read in short date windows because its paging loses rows, so long ranges take a while.
+    WRIS search entries reuse the CWC station table; WRIS is not queried during search, so a station may turn out to have no WRIS data for the variable. Groundwater is different: one row per district that India-WRIS lists CGWB wells for (with the well count and their mean position), which downloads every well in it. WRIS is read in short date windows because its paging loses rows, so long ranges take a while.
 
 ---
 

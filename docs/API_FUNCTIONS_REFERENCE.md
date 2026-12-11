@@ -41,6 +41,7 @@ All functions are available from `import hydroswift as hs`.
 | Function | Purpose |
 | :--- | :--- |
 | `refresh_cwc_stations()` | Re-download the CWC station table (about 2 minutes). |
+| `refresh_wris_districts()` | Re-download India-WRIS's list of districts with CGWB groundwater wells (a few seconds). |
 | `help()`, `cli_help()`, `cite()`, `coffee()` | Help text, CLI reference, citation. |
 
 See the [Python API Guide](PYTHON_API_GUIDE.md) and [Dashboard Guide](GUI_GUIDE.md).

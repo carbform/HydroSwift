@@ -8,6 +8,12 @@
 * The dashboard map shows only the results the table's filter leaves (**Filter** words and **Sources shown**).
 * **Save search results to JSON** now downloads `catalog.json` through the browser instead of writing it into the download folder, so a path typed on the page is not used for it.
 
+### India-WRIS groundwater
+
+* **India-WRIS groundwater lists every district India-WRIS has CGWB wells for**, taken from India-WRIS's own well list, not the CWC station table. Each entry shows the number of wells and sits on the map at their mean position. Old names still find a district (Cuddapah finds Kadapa). `hs.refresh_wris_districts()` updates the packaged list.
+* **Fixed: searching by the Pennar or Mahanadi basin used the wrong basin** ("East flowing rivers between Mahanadi and Pennar") for the basin's states and map outline.
+* Sediment and wind direction from India-WRIS were checked against live data; their units `g/L` and `degree` are now read as `g/l` and `deg`.
+
 ### India-WRIS downloads were incomplete
 
 * **Fixed: long India-WRIS downloads lost and repeated readings while being marked complete.** The portal's paging repeats and drops rows and sometimes answers "no data" part way. HydroSwift now asks for short date windows and asks again when a window comes back empty.

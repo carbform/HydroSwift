@@ -75,6 +75,7 @@ _UNIT_MAP = {
     "degc": "degC", "c": "degC", "%": "%", "km/hr": "km/h", "km/h": "km/h",
     "watt/m2": "W/m2", "w/m2": "W/m2", "mb": "hPa", "hpa": "hPa",
     "m3/sec": "m3/s", "m3/s": "m3/s", "cumec": "m3/s", "bcm": "BCM",
+    "g/l": "g/l", "degree": "deg", "degrees": "deg", "deg": "deg",  # India-WRIS sediment, wind direction
 }
 
 _TIME_NAMES = ("data acquisition time", "monitoring date", "date", "datetime", "time")

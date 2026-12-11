@@ -132,8 +132,12 @@ def canonical_basin(name: Optional[str]) -> Optional[str]:
     norm = raw.lower()
     if norm in BASIN_ALIASES:
         return BASIN_ALIASES[norm]
+    # an exact name first: "Pennar" is also part of "East flowing rivers between Mahanadi and Pennar"
     for b in BASIN_TO_STATES:
-        if b.lower() == norm or norm in b.lower():
+        if b.lower() == norm:
+            return b
+    for b in BASIN_TO_STATES:
+        if norm in b.lower():
             return b
     return raw
 
