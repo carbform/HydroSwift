@@ -28,7 +28,7 @@ A single top bar holds the three views (**Find & download**, **Analysis**, **Res
    * **Major Aquifers**: CGWB / India-WRIS hydrogeological aquifer systems.
    * Markers are coloured by source and sit in their own pane (`stationPane`), so popups stay clickable.
 
-Water quality comes from NWDP only; **Analysis → Water quality** shows it one parameter at a time. India-WRIS lists groundwater by district, with the number of CGWB wells India-WRIS has for it: ticking one downloads every well in it, which takes about a minute per year of data.
+Water quality comes from NWDP only, and its files are not yet shown in **Analysis**. India-WRIS lists groundwater by district, with the number of CGWB wells India-WRIS has for it: ticking one downloads every well in it, which takes about a minute per year of data.
 
 The number of results is shown above the table; a source that failed or returned only part of its results raises a warning naming it. Details are in the **Source log** of Advanced mode.
 
@@ -47,7 +47,6 @@ Pick a station and an analysis:
 * **Flow duration curve**: from daily mean discharge.
 * **Rating curve**: observed discharge only; estimated discharge is never fitted.
 * **Rainfall** and **Groundwater**.
-* **Water quality**: one parameter at a time (pH, chloride, dissolved oxygen ...) for a sampling site, and a table of the latest sample of each parameter.
 
 **Filter data** corrects what every analysis uses, and the page says how many readings it changed or excluded:
 

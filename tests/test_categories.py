@@ -182,8 +182,7 @@ def test_water_quality_files_are_not_read_as_groundwater():
     frame = pd.DataFrame({"Data Acquisition Time": ["01-01-2023 10:00"], "Station": ["A"],
                           "Water Temperature (degC)": [24.0]})
     out, why = tidy_nwdp(frame, "Ground Water Quality (Manual - Chemical Parameters), CGWB", "f.csv")
-    assert why is None and set(out["variable"]) == {"wq_water_temperature"}  # not air temperature
-    assert out["flag"].iloc[0] == "sample: groundwater"
+    assert out is None and "water quality" in why
     # resource names abbreviate it
     assert data_category("SWQ_Manual_Chemical_Parameters_CPCB_OD_1961_2020.csv") == "water_quality"
 

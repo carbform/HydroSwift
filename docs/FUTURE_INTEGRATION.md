@@ -9,6 +9,7 @@ What HydroSwift cannot do yet.
 * WRIS groundwater is listed by district, from India-WRIS's own list of CGWB wells (packaged; `hs.refresh_wris_districts()` updates it). Single wells cannot be picked before download, and a listed district can still have no readings: Ranipet and Chengalpattu have wells listed but returned none in 2024.
 * Groundwater signs differ: telemetry readings are usually negative and manual ones positive. Files keep them as reported; choose how to treat them under **Filter data** before reading averages.
 * WRIS has no wind speed or pan evaporation dataset. Wind **direction** and **evapotranspiration** are separate variables.
+* Water quality files download but are not yet read into Analysis or `hs.load`.
 * Sediment and wind direction were checked against live WRIS data. Soil moisture, snowfall and evapotranspiration returned nothing in any place tried, so their labels are unchecked.
 * WRIS reservoir records name a reservoir instead of a station, so they are not listed yet. Use NWDP or the CWC reservoir bulletin.
 * Level and discharge listed together give the second one an ID like `<station>:River_Water_Discharge`.

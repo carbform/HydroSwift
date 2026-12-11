@@ -5,10 +5,8 @@
     time, value, variable, unit, station_id, station_name, source,
     lat, lon, method, flag, file
 
-* ``variable`` is one of ``VARIABLES`` (the same names the catalog offers),
-  or ``wq_<parameter>`` for a water quality parameter (``wq_chloride``,
-  ``wq_ph`` ...); ``variable_label`` names either. ``unit`` is normalised
-  (mm, m, m3/s, degC, %, km/h, W/m2, hPa, BCM, mg/L, uS/cm).
+* ``variable`` is always one of ``VARIABLES`` (the same names the catalog
+  offers), ``unit`` is normalised (mm, m, m3/s, degC, %, km/h, W/m2, hPa, BCM).
 * ``method`` is "observed" unless the value is derived (e.g. rating-curve
   discharge). ``flag`` carries caveats such as "unit not stated".
 * Groundwater levels are returned **as the provider reports them**; providers
@@ -77,25 +75,8 @@ _UNIT_MAP = {
     "degc": "degC", "c": "degC", "%": "%", "km/hr": "km/h", "km/h": "km/h",
     "watt/m2": "W/m2", "w/m2": "W/m2", "mb": "hPa", "hpa": "hPa",
     "m3/sec": "m3/s", "m3/s": "m3/s", "cumec": "m3/s", "bcm": "BCM",
-    "oc": "degC", "g/l": "g/l", "mg/l": "mg/L", "ms/cm": "mS/cm", "us/cm": "uS/cm", "µs/cm": "uS/cm",
-    "i1/4s/cm": "uS/cm",  # how NWDP's CGWB files spell µS/cm
-    "degree": "deg", "degrees": "deg", "deg": "deg",
-    "ntu": "NTU", "mpn/100ml": "MPN/100mL", "ph": "pH", "mgn/l": "mgN/L", "mgp/l": "mgP/L",
-    "mgcaco3/l": "mg/L as CaCO3", "mg/lascaco3": "mg/L as CaCO3",
+    "g/l": "g/l", "degree": "deg", "degrees": "deg", "deg": "deg",  # India-WRIS sediment, wind direction
 }
-
-WQ_PREFIX = "wq_"
-
-
-def variable_label(variable) -> str:
-    """Human name of a tidy variable, including water quality parameters."""
-    text = str(variable)
-    if text.startswith(WQ_PREFIX):
-        rest = text[len(WQ_PREFIX):].replace("_", " ")
-        return "pH" if rest == "ph" else rest[:1].upper() + rest[1:]
-    if text in VARIABLES:
-        return VARIABLES[text][1]
-    return text.replace("_", " ").capitalize()
 
 _TIME_NAMES = ("data acquisition time", "monitoring date", "date", "datetime", "time")
 _STATION_ID = ("station code", "station_code", "location code", "station")
@@ -188,79 +169,10 @@ def _parse_time(series: pd.Series) -> pd.Series:
     return ts
 
 
-_WQ_LOCATION = ("station", "agency", "state", "district", "tehsil", "block", "village", "river", "basin",
-                "tributary", "subtributary", "subsubtributary", "local river")
-_WQ_COLUMN = re.compile(r"^\s*(.*?)\s*\(([^()]*)\)\s*$")
-
-
-def _wq_parameter(column):
-    """(variable, unit as written) of a water quality column such as 'Chloride (mg/L)'."""
-    m = _WQ_COLUMN.match(str(column))
-    name, unit = (m.group(1), m.group(2)) if m else (str(column).strip(), None)
-    if unit and unit.strip().lower() == "ph":
-        return WQ_PREFIX + "ph", "pH"
-    if re.search(r"sediment", name, re.I):
-        return "sediment", unit
-    slug = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
-    return (WQ_PREFIX + slug if slug else None), unit
-
-
-def tidy_water_quality(df: pd.DataFrame, title: str, file: str):
-    """Water quality and sediment samples: one column per parameter becomes one variable each."""
-    cl = _lower_map(df.columns)
-    tcol = _find(cl, _TIME_NAMES)
-    if tcol is None:
-        return None, "no recognisable time column"
-    after = list(df.columns)[list(df.columns).index(tcol) + 1:]
-    params = {}
-    for c in after:
-        if str(c).strip().lower() in _WQ_LOCATION or _NOT_VALUE.search(str(c)):
-            continue
-        values = pd.to_numeric(df[c], errors="coerce")
-        if values.notna().any():
-            params[c] = values
-    if not params:
-        return None, "no water quality parameter with numbers in it"
-    station = _find(cl, ("station", "station name", "location name"))
-    district = _find(cl, ("district",))
-    sid = df[station].astype(str).str.strip() if station else pd.Series("unknown", index=df.index)
-    if district:  # well and village names repeat across districts
-        sid = sid + ", " + df[district].astype(str).str.strip().str.title()
-    lat, lon = _find(cl, ("latitude",)), _find(cl, ("longitude",))
-    kind = "groundwater" if re.search(r"ground\s*water|\bgwq\b", str(title), re.I) else "surface water"
-    time = _parse_time(df[tcol])
-    frames = []
-    for column, values in params.items():
-        var, raw_unit = _wq_parameter(column)
-        if var is None:
-            continue
-        unit, known = normalise_unit(raw_unit)
-        flag = [f"sample: {kind}"]
-        if raw_unit is None:
-            flag.append("unit not stated by provider")
-        elif not known:
-            flag.append(f"unit '{unit}' not recognised; kept as reported")
-        if var == WQ_PREFIX + "electric_conductivity" and unit == "mS/cm" and values.median() > 20:
-            # fresh water is below 2 mS/cm and sea water about 50: these are µS/cm written as mS/cm
-            flag.append("unit says mS/cm but the values look like uS/cm, kept as reported")
-        keep = values.notna() & time.notna()
-        frames.append(pd.DataFrame({
-            "time": time[keep], "value": values[keep], "variable": var, "unit": unit,
-            "station_id": sid[keep], "station_name": sid[keep], "source": "NWDP",
-            "lat": pd.to_numeric(df.loc[keep, lat], errors="coerce") if lat else None,
-            "lon": pd.to_numeric(df.loc[keep, lon], errors="coerce") if lon else None,
-            "method": "observed", "flag": "; ".join(flag), "file": file,
-        }))
-    if not frames:
-        return None, "no water quality parameter recognised"
-    return pd.concat(frames, ignore_index=True)[TIDY_COLUMNS], None
-
-
 def tidy_nwdp(df: pd.DataFrame, title: str, file: str):
     """Map one NWDP resource to tidy rows, or return (None, reason)."""
-    if data_category(title) == "water_quality":  # water quality and sediment samples
-        out, why = tidy_water_quality(df, title, file)
-        return out, (f"water quality file: {why}" if why else None)
+    if data_category(title) == "water_quality":  # many parameters; none has a canonical variable yet
+        return None, "water quality data is not read into Analysis yet"
     cl = _lower_map(df.columns)
     tcol = _find(cl, _TIME_NAMES)
     if tcol is None:
