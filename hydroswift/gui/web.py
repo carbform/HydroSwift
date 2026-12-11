@@ -370,8 +370,11 @@ def _bulk_buttons(shown: pd.DataFrame, keys: list, selected: set) -> None:
               on_click=choose, args=(selected - set(keys),))
 
 
-def render_selection(cat: pd.DataFrame) -> None:
-    """Checkbox table. Only the ticked (Source, ID) keys are read back from it."""
+def render_selection(cat: pd.DataFrame) -> pd.DataFrame:
+    """Checkbox table. Only the ticked (Source, ID) keys are read back from it.
+
+    Returns the rows the filter shows, so the map can show the same ones.
+    """
     bulk_slot = st.container()  # above the filter; filled once the filtered rows are known
     f1, f2 = st.columns([2, 3])
     words = f1.text_input("Filter", placeholder="Words in title, place or variable", key="filter_text")
@@ -390,7 +393,7 @@ def render_selection(cat: pd.DataFrame) -> None:
     table_slot = st.container()
     if shown.empty:
         table_slot.info("No rows match this filter.")
-        return
+        return shown
 
     # The editor's input stays fixed between ticks; it is rebuilt (new key) only when rows change.
     base = st.session_state["editor_base"]
@@ -411,6 +414,7 @@ def render_selection(cat: pd.DataFrame) -> None:
                                                      "basin named in the title; blank when none is named.")})
     ticked = {k for k, on in zip(keys, edited["Select"]) if on}
     st.session_state["selected"] = (selected - set(keys)) | ticked
+    return shown
 
 
 def keep_slot() -> None:
@@ -572,7 +576,8 @@ def render_status(slot, cat, advanced: bool) -> None:
             st.warning(f"Results are incomplete ({names}). See {where}.")
 
 
-def render_map(cat, dark: bool) -> None:
+def render_map(cat, dark: bool, shown=None) -> None:
+    """Map of the search results; ``shown`` is the part the table's filter leaves."""
     title, toggles = st.columns([3, 1])
     title.markdown('<div class="panel-title">Map</div>', unsafe_allow_html=True)
     with toggles.popover("Layers", use_container_width=True):
@@ -622,6 +627,8 @@ def render_map(cat, dark: bool) -> None:
 
     target_bounds = get_basin_bounds(b_name) if (b_name and b_name != "All Basins") else None
     map_data = cat if cat is not None and not cat.empty else pd.DataFrame()
+    if shown is not None and not map_data.empty:
+        map_data = shown
     try:
         hmap = create_map(map_data, output=None, basemap="osm", color_by="source", cluster=True,
                           bounds=target_bounds, geojson_layers=geojson_layers, title=f"HydroSwift · {active_b}")
@@ -630,6 +637,8 @@ def render_map(cat, dark: bool) -> None:
             unmapped = int(pd.to_numeric(map_data["lat"], errors="coerce").isna().sum())
             if unmapped:
                 st.caption(f"{unmapped:,} of {len(map_data):,} results have no coordinates (listed in the table only).")
+        if shown is not None and cat is not None and len(shown) < len(cat):
+            st.caption(f"Showing the {len(shown):,} of {len(cat):,} results the filter leaves.")
     except Exception as e:
         st.info(f"The map could not be drawn: {e}")
 
@@ -826,6 +835,7 @@ def render_find(period, bad_period, advanced: bool, dark: bool):
     with left:
         st.markdown('<span class="hs-workspace"></span>', unsafe_allow_html=True)
         table_area = st.container()
+        shown = None
         with table_area:
             if cat is None:
                 st.info("Choose a place and dates above, then press **Search**. "
@@ -833,7 +843,7 @@ def render_find(period, bad_period, advanced: bool, dark: bool):
             elif cat.empty:
                 st.info("The search found nothing. Widen the place, variable or dates.")
             else:
-                render_selection(cat)
+                shown = render_selection(cat)
         # a container, not st.empty: replacing the block on each run would close the Options popover
         bar_slot = st.container()
         with bar_slot:
@@ -841,7 +851,7 @@ def render_find(period, bad_period, advanced: bool, dark: bool):
         if cat is not None and not cat.empty:
             render_download_bar(bar_slot, cat, period, bad_period)
     with right:
-        render_map(cat, dark)
+        render_map(cat, dark, shown)
     render_status(status_slot, cat, advanced)
     return progress
 

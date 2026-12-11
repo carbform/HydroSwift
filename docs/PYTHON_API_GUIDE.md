@@ -73,7 +73,7 @@ run = hs.fetch(
     cat.head(2),
     output_dir="output",
     period=("2020", "2022"),   # or start_date=..., end_date=...
-    format="csv",              # "csv", "json" or "xlsx" (xlsx: CWC and WRIS only)
+    format="csv",              # "csv", "json" or "xlsx" (xlsx: CWC and WRIS only); others are refused, use merge() for parquet/gpkg
     overwrite=False,
     resume=True,               # reuse files an earlier manifest recorded for the same request
     rc_discharge=True,         # CWC rating-curve discharge estimate

@@ -746,7 +746,7 @@ class WrisAdapter:
             elif opts.format == "xlsx":
                 df.to_excel(path, sheet_name="timeseries", index=False)
             else:
-                df.to_csv(path, index=False)
+                raise ValueError(f"Unsupported format for WRIS: {opts.format}")
 
             rec.status = "saved"
             rec.path = str(path)
@@ -909,6 +909,9 @@ def _find_prior(output_dir, rec_key, lo, hi, dataset=None):
     return None
 
 
+FETCH_FORMATS = ("csv", "json", "xlsx")
+
+
 def fetch_catalog(table: pd.DataFrame, *, output_dir="output", period=None, start_date=None, end_date=None,
                   format="csv", overwrite=False, quiet=True, manifest=True, rc_discharge=True,
                   resume=True, progress=None, cancel=None, max_records: Optional[int] = DEFAULT_MAX_RECORDS,
@@ -919,6 +922,9 @@ def fetch_catalog(table: pd.DataFrame, *, output_dir="output", period=None, star
     ``threading.Event`` as ``cancel`` to stop it between pages/items.
     Set ``workers > 1`` for concurrent parallel downloads across stations.
     """
+    if format not in FETCH_FORMATS:
+        raise ValueError(f"format must be one of {', '.join(FETCH_FORMATS)}, not {format!r}. "
+                         "To get Parquet or GeoPackage, fetch first and then use merge().")
     if period is not None:
         start_date, end_date = parse_period(period)
     opts = FetchOptions(str(output_dir), start_date, end_date, format, overwrite, quiet,

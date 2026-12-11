@@ -1,6 +1,6 @@
 """HydroSwift: Fast, unified workflows for hydrological data."""
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 __codename__ = "Arctic Amsterdam"
 
 APP_NAME = "HydroSwift"

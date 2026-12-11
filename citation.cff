@@ -13,7 +13,7 @@ authors:
 
 affiliation: Water Resources Group, National Remote Sensing Centre (NRSC), ISRO, Hyderabad 500037, India
 
-version: 1.0.0
+version: 1.1.0
 date-released: 2026
-repository-code: https://github.com/carbform/swift
+repository-code: https://github.com/carbform/HydroSwift
 license: MIT
