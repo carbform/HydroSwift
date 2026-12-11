@@ -587,9 +587,9 @@ class WrisAdapter:
         rows, notes = [], []
         for dataset in datasets:
             if dataset == "Ground Water Level":
-                rows.extend(self._districts(matched, df))
-                notes.append("WRIS groundwater is listed by district (every CGWB well in it); districts are "
-                             "those of the CWC station table, so some may be missing")
+                rows.extend(self._districts(location, df))
+                notes.append("WRIS groundwater is listed by district (every CGWB well in it), from India-WRIS's "
+                             "list of wells; a listed district can still have no readings for the dates asked")
                 continue
             notes.append(f"WRIS entries for '{dataset}' reuse the CWC station table; WRIS was not queried, "
                          "so a station may have no WRIS data for this variable")
@@ -622,28 +622,46 @@ class WrisAdapter:
             _state=str(r.get("state", "")), _district=str(r.get("district", "")),
             _basin=str(r.get("basin", "")), _river=str(r.get("river", "")))
 
-    def _districts(self, matched, table):
-        """One groundwater entry per district. CGWB wells have their own codes, known only after a fetch."""
-        key = lambda r: (str(r.get("state", "")).strip(), str(r.get("district", "")).strip())  # noqa: E731
-        wanted = {}
-        for r, m in matched:
-            state, district = key(r)
-            if state and district and "nan" not in (state.lower(), district.lower()):
-                wanted.setdefault((state, district.lower()), (district, m))
-        basins = {}
+    def _districts(self, location, table):
+        """One groundwater entry per district with CGWB wells, as India-WRIS lists them.
+
+        The wells' own codes are known only after a fetch. ``table`` (the CWC station table)
+        supplies basins for a district whose wells could not be placed in one.
+        """
+        from hydroswift.sources.wris_api.districts import load_cgwb_districts
+
+        cwc_basins = {}
         for _, r in table.iterrows():
-            state, district = key(r)
-            basins.setdefault((state, district.lower()), {})[str(r.get("basin", ""))] = None
+            key = (str(r.get("state", "")).strip().lower(), str(r.get("district", "")).strip().lower())
+            cwc_basins.setdefault(key, {})[str(r.get("basin", ""))] = None
+        merged = {}
+        for d in load_cgwb_districts().itertuples(index=False):
+            state, district = str(d.state), str(d.district)
+            # a district India-WRIS answers only under its new name is listed once, under that name
+            asked = _WRIS_RENAMED.get(district.lower(), district)
+            basins = [b for b in str(d.basins or "").split(";") if b] \
+                or [b for b in cwc_basins.get((state.lower(), district.lower()), {}) if b]
+            entry = merged.setdefault((state.lower(), asked.lower()), {
+                "state": state, "district": asked, "wells": 0, "lat": d.lat, "lon": d.lon, "basins": {},
+                "names": {}})
+            entry["names"][district] = None  # an old name still finds the district
+            entry["wells"] += int(d.wells)
+            entry["basins"].update(dict.fromkeys(basins))
         rows = []
-        for (state, low), (district, m) in sorted(wanted.items()):
-            names = list(basins.get((state, low), {}))
-            shown = district.title()
+        for e in merged.values():
+            names, shown_state = list(e["basins"]), _WRIS_STATE_SHOWN.get(e["state"], e["state"])
+            m = match_location(location, {"basin": "; ".join(names), "state": shown_state,
+                                          "district": "; ".join([e["district"], *e["names"]])})
+            if m is None:
+                continue
+            shown = e["district"].title()
+            wells = f"{e['wells']:,} CGWB well{'s' if e['wells'] != 1 else ''}"
             rows.append(self._row(
-                "Ground Water Level", Title=f"{shown} district: all CGWB wells",
-                Location=f"{' / '.join(names)}, {state}", Resolution="As each well reports",
-                ID=f"CGWB:{state}/{shown}", lat=None, lon=None, Provider="India-WRIS / CGWB",
-                MatchedOn=m, _state=state, _district=district, _basin="", _river="", _basins=names))
-        return rows
+                "Ground Water Level", Title=f"{shown} district: {wells}",
+                Location=f"{' / '.join(names)}, {shown_state}", Resolution="As each well reports",
+                ID=f"CGWB:{e['state']}/{shown}", lat=e["lat"], lon=e["lon"], Provider="India-WRIS / CGWB",
+                MatchedOn=m, _state=e["state"], _district=e["district"], _basin="", _river="", _basins=names))
+        return sorted(rows, key=lambda r: (r["Location"].rsplit(", ", 1)[-1], r["Title"]))
 
     def fetch(self, row, opts: FetchOptions) -> FetchRecord:
         from datetime import date, timedelta
@@ -763,6 +781,8 @@ class WrisAdapter:
 
 # districts the station table still lists under a former name (checked against India-WRIS)
 _WRIS_RENAMED = {"cuddapah": "Kadapa"}
+# India-WRIS state spellings that the dashboard's state list writes differently
+_WRIS_STATE_SHOWN = {"Jammu & Kashmir": "Jammu and Kashmir"}
 
 
 def _wris_code(entry_id) -> str:

@@ -99,11 +99,22 @@ def test_river_data_asks_wris_for_level_and_discharge():
 
 
 def test_wris_groundwater_is_listed_by_district():
-    rows, status = engine.WrisAdapter().search("Groundwater data", "Cuddapah")
-    assert [r["Title"] for r in rows] == ["Cuddapah district: all CGWB wells"]
-    assert rows[0]["ID"] == "CGWB:Andhra Pradesh/Cuddapah" and "district" in status.note
+    # India-WRIS answers Cuddapah only as Kadapa: one entry, found by either name
+    for name in ("Cuddapah", "Kadapa"):
+        rows, status = engine.WrisAdapter().search("Groundwater data", name)
+        assert [r["ID"] for r in rows] == ["CGWB:Andhra Pradesh/Kadapa"], name
+    assert rows[0]["Title"].startswith("Kadapa district: ") and rows[0]["Title"].endswith("CGWB wells")
+    assert rows[0]["_district"] == "Kadapa" and rows[0]["lat"] and "district" in status.note
     found = hs.search("groundwater", sources=["WRIS"], basin="Pennar")
-    assert len(found) and found["Title"].str.endswith("all CGWB wells").all()
+    assert {"Anantapur district", "Kadapa district"} <= {t.split(":")[0] for t in found["Title"]}
+    assert found["Title"].str.contains("CGWB well").all()
+
+
+def test_wris_groundwater_lists_districts_without_a_cwc_station():
+    kerala = hs.search("groundwater", sources=["WRIS"], state="Kerala")
+    assert len(kerala) >= 14 and kerala["lat"].notna().all()
+    kashmir = hs.search("groundwater", sources=["WRIS"], state="Jammu and Kashmir")
+    assert len(kashmir) and (kashmir["_state"] == "Jammu & Kashmir").all()  # the spelling WRIS answers to
 
 
 def wells(**kw):
@@ -126,7 +137,7 @@ def test_groundwater_download_asks_cgwb_and_keeps_every_well(tmp_path, monkeypat
     items, notes = model.saved_items(tmp_path)
     assert len(items) == 1 and not notes
     assert not wrong_groundwater_file(items.iloc[0].to_dict())
-    assert "Cuddapah" in Path(items["path"].iloc[0]).name
+    assert "Kadapa" in Path(items["path"].iloc[0]).name
     data, _ = model.load_saved(items)
     assert sorted(data["station_name"].unique()) == ["Well one", "Well two"]
     assert set(data["variable"]) == {"groundwater_level"}
@@ -171,7 +182,8 @@ def test_water_quality_files_are_not_read_as_groundwater():
     frame = pd.DataFrame({"Data Acquisition Time": ["01-01-2023 10:00"], "Station": ["A"],
                           "Water Temperature (degC)": [24.0]})
     out, why = tidy_nwdp(frame, "Ground Water Quality (Manual - Chemical Parameters), CGWB", "f.csv")
-    assert out is None and "water quality" in why
+    assert why is None and set(out["variable"]) == {"wq_water_temperature"}  # not air temperature
+    assert out["flag"].iloc[0] == "sample: groundwater"
     # resource names abbreviate it
     assert data_category("SWQ_Manual_Chemical_Parameters_CPCB_OD_1961_2020.csv") == "water_quality"
 
@@ -196,3 +208,24 @@ def test_groundwater_sign_filter_changes_only_groundwater():
     assert negative["value"].tolist() == [-8.0, -2.0, -4.0] and left_out == 1
     assert analysis.groundwater_signs(frame)[0]["value"].tolist() == frame["value"].tolist()
     assert frame["value"].tolist() == [-8.0, 6.0, -2.0, -4.0]  # the loaded data is not altered
+
+
+def test_district_list_merges_case_and_ignores_misplaced_wells():
+    from hydroswift.sources.wris_api.districts import build_table
+    wells = pd.DataFrame({
+        "state_name": ["Kerala"] * 5 + ["Andhra Pradesh"] * 4,
+        "district_name": ["Ernakulam", "ERNAKULAM", "Ernakulam", "ernakulam", "Ernakulam",
+                          "Anantapur", "Anantapur", "Anantapur", "Anantapur"],
+        "lat": [10.0, 10.1, 9.9, 10.05, 10.0, 14.3, 14.4, 14.5, 21.0],
+        "long": [76.4, 76.5, 76.3, 76.45, 76.4, 77.6, 77.7, 77.5, 76.0]})
+    table = build_table(wells).set_index("district")
+    assert table.loc["Ernakulam", "wells"] == 5 and len(table) == 2
+    assert table.loc["Anantapur", "wells"] == 4 and table.loc["Anantapur", "lat"] < 15  # the 21°N well is left out
+    assert "Pennar" in table.loc["Anantapur", "basins"] and "Tapi" not in table.loc["Anantapur", "basins"]
+
+
+@pytest.mark.parametrize("name, basin", [("Pennar", "Pennar"), ("Mahanadi", "Mahanadi"),
+                                         ("pennar", "Pennar"), ("Brahamaputra", "Brahmaputra")])
+def test_basin_names_match_exactly_before_partly(name, basin):
+    from hydroswift.core.boundaries import canonical_basin
+    assert canonical_basin(name) == basin

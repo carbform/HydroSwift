@@ -1,0 +1,706 @@
+state,district,wells,lat,lon,basins
+Andaman & Nicobar,North Middle Andaman,37,12.7396,92.8849,
+Andaman & Nicobar,South Andaman,75,11.7132,92.7638,
+Andhra Pradesh,Alluri Sitharama Raju,6,18.1077,82.614,East flowing rivers between Mahanadi and Pennar;Godavari
+Andhra Pradesh,Anakapalle,2,17.5004,82.6182,East flowing rivers between Mahanadi and Pennar
+Andhra Pradesh,Anantapur,534,14.357,77.6294,Krishna;Pennar
+Andhra Pradesh,Ananthapuramu,21,14.7428,77.4336,Krishna;Pennar
+Andhra Pradesh,Annamayya,7,13.6625,78.5614,East flowing rivers between Pennar and Kanyakumari;Pennar
+Andhra Pradesh,Bapatla,2,15.7797,80.0258,East flowing rivers between Mahanadi and Pennar
+Andhra Pradesh,Chittoor,194,13.4129,79.0609,East flowing rivers between Pennar and Kanyakumari;Pennar
+Andhra Pradesh,Cuddapah,130,14.4042,78.7738,East flowing rivers between Pennar and Kanyakumari;Pennar
+Andhra Pradesh,East Godavari,186,17.0117,82.0505,East flowing rivers between Mahanadi and Pennar;Godavari
+Andhra Pradesh,Eluru,2,16.6238,81.1061,East flowing rivers between Mahanadi and Pennar
+Andhra Pradesh,Guntur,173,16.2974,80.1862,East flowing rivers between Mahanadi and Pennar;Krishna
+Andhra Pradesh,Kadapa,25,14.541,78.6973,Pennar
+Andhra Pradesh,Khammam,2,17.4697,80.8419,Godavari
+Andhra Pradesh,Kona Seema,3,16.6635,81.9225,East flowing rivers between Mahanadi and Pennar;Godavari
+Andhra Pradesh,Krishna,203,16.5024,80.8674,East flowing rivers between Mahanadi and Pennar;Krishna
+Andhra Pradesh,Kurnool,132,15.5836,77.8533,East flowing rivers between Mahanadi and Pennar;Krishna;Pennar
+Andhra Pradesh,Nandyal,3,15.2884,78.0899,Pennar
+Andhra Pradesh,Nellore,127,14.3559,79.8099,East flowing rivers between Mahanadi and Pennar;East flowing rivers between Pennar and Kanyakumari;Pennar
+Andhra Pradesh,Palnadu,3,16.1819,79.7817,East flowing rivers between Mahanadi and Pennar;Krishna
+Andhra Pradesh,Parvathipuram,3,18.6981,83.3094,East flowing rivers between Mahanadi and Pennar
+Andhra Pradesh,PRAKASAM,264,15.5849,79.5415,East flowing rivers between Mahanadi and Pennar;Pennar
+Andhra Pradesh,Sri Potti Sriramulu Nellore,17,14.7211,79.6143,East flowing rivers between Mahanadi and Pennar;East flowing rivers between Pennar and Kanyakumari;Pennar
+Andhra Pradesh,Sri Sathya Sai,19,14.1389,77.8745,Pennar
+Andhra Pradesh,Srikakulam,106,18.6058,84.0887,East flowing rivers between Mahanadi and Pennar
+Andhra Pradesh,Tirupathi,6,13.8432,79.6557,East flowing rivers between Pennar and Kanyakumari
+Andhra Pradesh,Visakhapatnam,157,17.8417,82.9193,East flowing rivers between Mahanadi and Pennar;Godavari
+Andhra Pradesh,Vizianagaram,125,18.389,83.3999,East flowing rivers between Mahanadi and Pennar
+Andhra Pradesh,West Godavari,111,16.8345,81.471,East flowing rivers between Mahanadi and Pennar;Godavari
+Andhra Pradesh,Y.S.R.,8,14.4145,78.4453,Pennar
+Arunachal Pradesh,Changlang,4,27.3958,96.0823,Brahmaputra
+Arunachal Pradesh,East Siang,10,27.9069,95.2915,Brahmaputra
+Arunachal Pradesh,LOHIT,6,27.6709,95.9469,Brahmaputra
+Arunachal Pradesh,Lower Dibang Valley,1,27.9717,95.7574,Brahmaputra
+Arunachal Pradesh,LOWER SUBANSIRI,2,27.6107,94.2345,Brahmaputra
+Arunachal Pradesh,Namsai,4,27.6425,95.9077,Brahmaputra
+Arunachal Pradesh,PAPUM PARE,9,27.1255,93.7433,Brahmaputra
+Arunachal Pradesh,Tirap,3,27.075,95.4861,Brahmaputra
+Assam,Baksa,20,26.6705,91.494,Brahmaputra
+Assam,Barpeta,16,26.5284,91.0889,Brahmaputra
+Assam,Biswanath,5,26.8742,93.5134,Brahmaputra
+Assam,Bongaigaon,17,26.3844,90.626,Brahmaputra
+Assam,Cachar,35,24.8081,92.7713,Barak and Others
+Assam,Chirang,1,26.4917,90.7083,Brahmaputra
+Assam,Darrang,33,26.6176,92.0393,Brahmaputra
+Assam,Dhemaji,26,27.5309,94.6116,Brahmaputra
+Assam,Dhubri,22,26.183,90.1766,Brahmaputra
+Assam,Dibrugarh,11,27.3558,95.0413,Brahmaputra
+Assam,Goalpara,21,26.0256,90.7275,Brahmaputra
+Assam,Golaghat,13,26.5595,93.9421,Brahmaputra
+Assam,Hailakandi,15,24.6432,92.7221,Barak and Others;Minor rivers draining into Myanmar and Bangladesh
+Assam,Hojai,1,26.1377,92.8117,Brahmaputra
+Assam,Jorhat,23,26.6912,94.2318,Brahmaputra
+Assam,Kamrup,40,26.1726,91.6584,Brahmaputra
+Assam,Kamrup Metropolitan,19,26.1533,91.6926,Brahmaputra
+Assam,Karbi Anglong,45,26.0703,93.3718,Brahmaputra
+Assam,Karimganj,15,24.7153,92.4333,Barak and Others
+Assam,Kokrajhar,19,26.5595,90.2562,Brahmaputra
+Assam,Lakhimpur,29,27.1904,94.0795,Brahmaputra
+Assam,Marigaon,26,26.2702,92.3218,Brahmaputra
+Assam,Nagaon,44,26.323,92.813,Brahmaputra
+Assam,Nalbari,10,26.478,91.3848,Brahmaputra
+Assam,Sivsagar,25,27.0302,94.7739,Brahmaputra
+Assam,Sonitpur,31,26.7654,92.9771,Brahmaputra
+Assam,Tinsukia,20,27.4713,95.6579,Brahmaputra
+Assam,Udalguri,8,26.6896,91.9759,Brahmaputra
+Bihar,Araria,13,26.2194,87.359,Ganga
+Bihar,Aurangabad,25,24.8078,84.4054,Ganga
+Bihar,Banka,18,24.92,86.8717,Ganga
+Bihar,Begusarai,29,25.4902,86.1432,Ganga
+Bihar,Bhagalpur,20,25.2545,87.0533,Ganga
+Bihar,Bhojpur,41,25.545,84.6412,Ganga
+Bihar,Buxar,43,25.5764,84.1466,Ganga
+Bihar,Darbhanga,26,26.0694,86.0039,Ganga
+Bihar,Gaya,37,24.7072,84.9308,Ganga
+Bihar,Gopalganj,36,26.4374,84.3952,Ganga
+Bihar,Jamui,24,24.8189,86.3316,Ganga
+Bihar,Jehanabad,24,25.1749,84.8944,Ganga
+Bihar,Kaimur,18,25.091,83.5659,Ganga
+Bihar,Katihar,24,25.4988,87.502,Ganga
+Bihar,Khagaria,23,25.4632,86.5984,Ganga
+Bihar,Kishanganj,13,26.2961,87.9562,Ganga
+Bihar,Lakhisarai,12,25.1797,86.1485,Ganga
+Bihar,Madhepura,17,25.811,86.9064,Ganga
+Bihar,Madhubani,35,26.4208,86.1328,Ganga
+Bihar,Munger,18,25.1519,86.5444,Ganga
+Bihar,Muzaffarpur,35,26.1507,85.3529,Ganga
+Bihar,Nalanda,50,25.1949,85.4601,Ganga
+Bihar,Nawada,21,24.8528,85.64,Ganga
+Bihar,Pashchim Champaran,19,27.0878,84.3048,Ganga
+Bihar,Patna,83,25.5275,85.1198,Ganga
+Bihar,Purba Champaran,40,26.6198,84.884,Ganga
+Bihar,Purnia,23,25.8016,87.4257,Ganga
+Bihar,Rohtas,25,25.0429,84.0506,Ganga
+Bihar,Saharsa,22,25.8526,86.5997,Ganga
+Bihar,Samastipur,29,25.7776,85.8163,Ganga
+Bihar,Saran,41,25.8471,84.7734,Ganga
+Bihar,Sheikhpura,14,25.1608,85.83,Ganga
+Bihar,Sheohar,5,26.5081,85.337,Ganga
+Bihar,Sitamarhi,22,26.5922,85.5391,Ganga
+Bihar,Siwan,29,26.1357,84.3825,Ganga
+Bihar,Supaul,26,26.2501,86.8277,Ganga
+Bihar,Vaishali,38,25.8045,85.3279,Ganga
+Chandigarh,Chandigarh,56,30.7376,76.7551,Indus
+Chhattisgarh,Balod,3,20.6241,81.3429,Mahanadi
+Chhattisgarh,Balodabazar,18,21.5829,82.075,Mahanadi
+Chhattisgarh,Balrampur,12,23.4525,83.369,Ganga
+Chhattisgarh,Bastar,85,19.4427,81.7746,Godavari;Mahanadi
+Chhattisgarh,Bemetara,30,21.6958,81.4284,Mahanadi
+Chhattisgarh,Bilaspur,157,22.1661,82.0564,Ganga;Mahanadi
+Chhattisgarh,Dantewada,22,18.7213,81.1544,Godavari
+Chhattisgarh,Dhamtari,84,20.6027,81.7848,Mahanadi
+Chhattisgarh,Durg,225,21.2663,81.3865,Mahanadi
+Chhattisgarh,Gariaband,9,20.6396,82.0835,Mahanadi
+Chhattisgarh,Gaurella Pendra Marwahi,31,22.8343,81.9883,Ganga;Mahanadi
+Chhattisgarh,Janjgir - Champa,86,21.913,82.6693,Mahanadi
+Chhattisgarh,Janjgir-champa,1,22.0567,82.9139,Mahanadi
+Chhattisgarh,Jashpur,120,22.7371,83.7985,Brahmani and Baitarni;Mahanadi
+Chhattisgarh,Kabirdham,40,22.0527,81.2494,Mahanadi;Narmada
+Chhattisgarh,Kanker,43,20.2971,81.2982,Godavari;Mahanadi
+Chhattisgarh,Kawardha,9,22.0635,81.2326,Mahanadi
+Chhattisgarh,KONDAGAON,3,19.7585,81.652,Godavari
+Chhattisgarh,Korba,147,22.3924,82.6465,Mahanadi
+Chhattisgarh,Koriya,75,23.3251,82.3197,Ganga;Mahanadi
+Chhattisgarh,Mahasamund,92,21.1778,82.3975,Mahanadi
+Chhattisgarh,Mungeli,6,22.3193,81.7213,Mahanadi
+Chhattisgarh,Raigarh,233,22.1194,83.2862,Mahanadi
+Chhattisgarh,Raipur,207,21.2209,81.9913,Godavari;Mahanadi
+Chhattisgarh,Rajnadgaon,4,21.3889,80.9498,Mahanadi
+Chhattisgarh,Rajnandgaon,117,21.1376,80.9112,Godavari;Mahanadi
+Chhattisgarh,SUKMA,8,20.9341,80.9128,Godavari;Mahanadi
+Chhattisgarh,SURAJPUR,16,23.1126,82.7774,Ganga;Mahanadi
+Chhattisgarh,Surguja,163,23.2138,83.1394,Ganga;Mahanadi
+Dadra & Nagar Haveli,Dadra And Nagar Haveli,19,20.1923,73.0586,West flowing rivers from Tapi to Tadri
+Delhi,Central,6,28.6978,77.2237,Ganga
+Delhi,East,24,28.6224,77.2935,Ganga
+Delhi,Nazul Land,2,28.6542,77.2669,Ganga
+Delhi,New Delhi,30,28.5997,77.1949,Ganga
+Delhi,North,28,28.8023,77.1272,Ganga
+Delhi,North East,10,28.699,77.2646,Ganga
+Delhi,North West,68,28.7489,77.111,Ganga
+Delhi,Shahdara,2,28.6708,77.3131,Ganga
+Delhi,South,28,28.5011,77.2207,Ganga
+Delhi,South East Delhi,4,28.5062,77.3053,Ganga
+Delhi,South West,56,28.5765,77.0124,Ganga
+Delhi,West,21,28.6546,77.0745,Ganga
+Goa,North Goa,96,15.5779,73.9076,West flowing rivers from Tapi to Tadri
+Goa,South Goa,86,15.2163,74.0907,West flowing rivers from Tapi to Tadri
+Gujarat,Ahmedabad,98,22.8804,72.2629,Sabarmati;West flowing rivers of Kutch and Saurashtra including Luni
+Gujarat,Amreli,77,21.3964,71.2997,West flowing rivers of Kutch and Saurashtra including Luni
+Gujarat,Anand,45,22.4681,72.8688,Mahi;Sabarmati
+Gujarat,Banaskantha,116,24.3427,72.0237,Sabarmati;West flowing rivers of Kutch and Saurashtra including Luni
+Gujarat,Bharuch,50,21.746,72.9237,Mahi;Narmada;Tapi
+Gujarat,Bhavnagar,64,21.6451,71.853,Sabarmati;West flowing rivers of Kutch and Saurashtra including Luni
+Gujarat,Chhota Udaipur,8,22.2618,73.9437,Narmada
+Gujarat,Daman,9,20.4206,72.8519,West flowing rivers from Tapi to Tadri
+Gujarat,Dang,31,20.7704,73.6339,West flowing rivers from Tapi to Tadri
+Gujarat,Devbhumi Dwarka,5,22.0924,69.4694,West flowing rivers of Kutch and Saurashtra including Luni
+Gujarat,Diu,9,20.7107,70.9321,West flowing rivers of Kutch and Saurashtra including Luni
+Gujarat,Dohad,39,22.8602,74.0999,Mahi
+Gujarat,Gandhinagar,80,23.3052,72.6264,Sabarmati;West flowing rivers of Kutch and Saurashtra including Luni
+Gujarat,Gir Somnath,2,20.8834,71.0098,West flowing rivers of Kutch and Saurashtra including Luni
+Gujarat,Jamnagar,73,22.2462,69.8792,West flowing rivers of Kutch and Saurashtra including Luni
+Gujarat,Junagadh,89,21.1351,70.4813,West flowing rivers of Kutch and Saurashtra including Luni
+Gujarat,Kachchh,126,23.3171,69.6838,West flowing rivers of Kutch and Saurashtra including Luni
+Gujarat,Kheda,43,22.8464,72.99,Mahi;Sabarmati
+Gujarat,Kheda (Nadiad),1,25.1539,86.6872,Ganga
+Gujarat,Mahesana,120,23.5885,72.4338,Mahi;Sabarmati;West flowing rivers of Kutch and Saurashtra including Luni
+Gujarat,Mehana,2,23.1869,72.4306,Sabarmati
+Gujarat,Morbi,3,22.7149,70.6977,West flowing rivers of Kutch and Saurashtra including Luni
+Gujarat,Narmada,33,21.7604,73.6044,Narmada;Tapi
+Gujarat,Navsari,33,20.8022,73.0984,West flowing rivers from Tapi to Tadri
+Gujarat,Panchmahals,58,22.8439,73.6442,Mahi;Narmada;Sabarmati
+Gujarat,Patan,78,23.7968,72.0184,Sabarmati;West flowing rivers of Kutch and Saurashtra including Luni
+Gujarat,Porbandar,37,21.6605,69.7071,West flowing rivers of Kutch and Saurashtra including Luni
+Gujarat,Rajkot,82,22.2492,70.7586,Sabarmati;West flowing rivers of Kutch and Saurashtra including Luni
+Gujarat,Sabarkantha,85,23.6416,73.1357,Sabarmati
+Gujarat,Surat,63,21.2407,73.2993,Narmada;Tapi;West flowing rivers from Tapi to Tadri
+Gujarat,Surendranagar,67,22.8218,71.5195,Sabarmati;West flowing rivers of Kutch and Saurashtra including Luni
+Gujarat,Tapi,1,21.48,74.2,Tapi
+Gujarat,Vadodara,80,22.2719,73.5041,Mahi;Narmada
+Gujarat,Valsad,32,20.4059,73.0884,West flowing rivers from Tapi to Tadri
+Haryana,Ambala,93,30.3281,76.9294,Indus
+Haryana,Bhiwani,166,28.787,75.8969,Area of Inland drainage in Rajasthan
+Haryana,Charkhi Dadri,1,28.6291,76.3596,Area of Inland drainage in Rajasthan
+Haryana,Charki Dadri,38,28.5996,76.1048,Area of Inland drainage in Rajasthan
+Haryana,Faridabad,48,28.3055,77.3227,Ganga
+Haryana,Fatehabad,72,29.5582,75.6117,Area of Inland drainage in Rajasthan;Indus
+Haryana,Gurgaon,53,28.3851,76.9164,Ganga
+Haryana,GURUGRAM,1,28.375,76.9458,Ganga
+Haryana,Hisar,104,29.2565,75.8492,Area of Inland drainage in Rajasthan;Indus
+Haryana,Jhajjar,37,28.5983,76.6033,Area of Inland drainage in Rajasthan;Ganga
+Haryana,Jind,101,29.412,76.3602,Area of Inland drainage in Rajasthan;Ganga;Indus
+Haryana,Kaithal,97,29.787,76.4154,Area of Inland drainage in Rajasthan;Indus
+Haryana,Karnal,212,29.6934,76.9052,Area of Inland drainage in Rajasthan;Ganga
+Haryana,Kurukshetra,136,30.0377,76.8026,Area of Inland drainage in Rajasthan;Ganga;Indus
+Haryana,Mahendragarh,43,28.1503,76.1469,Area of Inland drainage in Rajasthan
+Haryana,Nuh,31,27.9942,77.0406,Ganga
+Haryana,Palwal,46,28.0682,77.3476,Ganga
+Haryana,Panchkula,50,30.6573,76.9128,Area of Inland drainage in Rajasthan;Indus
+Haryana,Panipat,81,29.3232,76.9611,Area of Inland drainage in Rajasthan;Ganga
+Haryana,Rewari,50,28.2673,76.5256,Area of Inland drainage in Rajasthan;Ganga
+Haryana,Rohtak,39,28.9094,76.564,Area of Inland drainage in Rajasthan;Ganga
+Haryana,Sirsa,113,29.6187,74.8742,Area of Inland drainage in Rajasthan;Indus
+Haryana,Sonipat,97,29.0534,76.9081,Area of Inland drainage in Rajasthan;Ganga
+Haryana,Yamunanagar,81,30.2111,77.2073,Area of Inland drainage in Rajasthan;Ganga;Indus
+Himachal Pradesh,Bilaspur,2,31.3783,76.6972,Indus
+Himachal Pradesh,CHAMBA,1,32.2335,76.1443,Indus
+Himachal Pradesh,Hamirpur,8,31.637,76.4434,Indus
+Himachal Pradesh,Kangra,56,32.0979,76.0841,Indus
+Himachal Pradesh,Kullu,5,31.966,77.1306,Indus
+Himachal Pradesh,Mandi,9,31.6243,76.9533,Indus
+Himachal Pradesh,Sirmaur,20,30.4997,77.4497,Ganga;Indus
+Himachal Pradesh,Solan,16,31.0666,76.694,Indus
+Himachal Pradesh,Una,41,31.5671,76.1764,Indus
+Jammu & Kashmir,Anantnag,1,33.7411,75.2161,Indus
+Jammu & Kashmir,Bandipora,1,34.2275,74.5778,Indus
+Jammu & Kashmir,Baramula,23,34.2721,74.4732,Indus
+Jammu & Kashmir,Ganderbal,2,34.1603,74.8765,Indus
+Jammu & Kashmir,Jammu,144,32.7018,74.8182,Indus
+Jammu & Kashmir,Kathua,67,32.4475,75.3672,Indus
+Jammu & Kashmir,Kupwara,25,34.4734,74.2385,Indus
+Jammu & Kashmir,Pulwama,6,33.9488,74.9547,Indus
+Jammu & Kashmir,Punch,3,33.5509,74.1998,Indus
+Jammu & Kashmir,Rajauri,40,33.1583,74.3168,Indus
+Jammu & Kashmir,Reasi,9,33.0841,74.6724,Indus
+Jammu & Kashmir,Samba,5,32.5797,75.0019,Indus
+Jammu & Kashmir,Srinagar,15,33.9765,74.868,Indus
+Jammu & Kashmir,Udhampur,32,32.8706,75.14,Indus
+Jharkhand,Bokaro,20,23.6603,86.1284,Ganga
+Jharkhand,Chatra,16,24.0595,84.918,Ganga
+Jharkhand,Deoghar,13,24.34,86.7584,Ganga
+Jharkhand,Dhanbad,29,23.7932,86.4351,Ganga
+Jharkhand,Dumka,33,24.2089,87.1086,Ganga
+Jharkhand,EAST  SINGHBHUM (Jamshedpur),18,22.787,86.2433,Ganga;Subernarekha
+Jharkhand,Garhwa,11,24.1396,83.7073,Ganga
+Jharkhand,Giridih,19,24.2615,86.1685,Ganga
+Jharkhand,Godda,23,24.9033,87.2255,Ganga
+Jharkhand,Gumla,38,22.8712,84.5898,Brahmani and Baitarni;Ganga
+Jharkhand,Hazaribag,46,23.8358,85.4149,Ganga
+Jharkhand,JAMTARA,1,24.0544,87.1678,Ganga
+Jharkhand,Khunti,11,23.1311,85.185,Brahmani and Baitarni;Subernarekha
+Jharkhand,Kodarma,13,24.4195,85.546,Ganga
+Jharkhand,Latehar,2,23.526,84.1104,Ganga
+Jharkhand,Lohardaga,14,23.4868,84.7483,Brahmani and Baitarni;Ganga
+Jharkhand,Pakur,15,24.5871,87.7047,Ganga
+Jharkhand,Palamau,32,24.0424,84.2083,Ganga
+Jharkhand,Paschim Singbhum,1,22.7014,85.3381,Brahmani and Baitarni
+Jharkhand,Pashchimi Singhbhum,28,22.6176,85.8065,Brahmani and Baitarni;Subernarekha
+Jharkhand,Purbi Singhbhum,17,22.5513,86.5013,Subernarekha
+Jharkhand,RAMGARH,8,23.6307,85.5343,Ganga
+Jharkhand,Ranchi,128,23.2875,85.3145,Brahmani and Baitarni;Ganga;Subernarekha
+Jharkhand,Sahebganj,25,25.0884,87.6671,Ganga
+Jharkhand,Saraikela,4,22.7446,86.0834,Subernarekha
+Jharkhand,WEST SINGHBHUM (Chaibasa),6,22.4375,85.9008,Brahmani and Baitarni;Subernarekha
+Karnataka,Bagalkot,50,16.1978,75.704,Krishna
+Karnataka,Bagalkote,1,15.97,76.11,Krishna
+Karnataka,Ballari,2,14.93,76.78,Krishna
+Karnataka,Ballari (Bellary),1,15.1389,77.0722,Krishna
+Karnataka,Bangalore Rural,80,12.876,77.396,Cauvery;East flowing rivers between Pennar and Kanyakumari;Pennar
+Karnataka,Bangalore Urban,60,12.9374,77.5946,Cauvery;East flowing rivers between Pennar and Kanyakumari
+Karnataka,Belgaum,135,16.1868,74.8044,Krishna;West flowing rivers from Tapi to Tadri
+Karnataka,Bellary,74,15.1167,76.5258,Krishna
+Karnataka,Bidar,68,17.9385,77.2176,Godavari;Krishna
+Karnataka,Bijapur,136,16.7899,75.9787,Krishna
+Karnataka,Chamarajanagar,37,11.9832,77.036,Cauvery
+Karnataka,Chikkamagaluru,3,13.5018,75.4608,Krishna
+Karnataka,Chikmagalur,90,13.4197,75.607,Cauvery;Krishna;West flowing rivers from Tadri to Kanyakumari
+Karnataka,Chitradurga,81,14.0842,76.3987,Krishna
+Karnataka,Coorg,1,12.2439,75.8233,Cauvery
+Karnataka,Dakshin Kannada,115,12.8508,75.1694,West flowing rivers from Tadri to Kanyakumari
+Karnataka,Davanagere,97,14.3928,75.9124,Krishna
+Karnataka,Dharwad,43,15.4027,75.1373,Krishna;West flowing rivers from Tapi to Tadri
+Karnataka,Gadag,32,15.4329,75.669,Krishna
+Karnataka,Gulbarga,6,17.1996,76.5329,Krishna
+Karnataka,Hassan,115,12.9427,76.1085,Cauvery;Krishna;West flowing rivers from Tadri to Kanyakumari
+Karnataka,Haveri,51,14.6712,75.3805,Krishna;West flowing rivers from Tapi to Tadri
+Karnataka,Kalaburagi,140,17.0424,76.8387,Krishna
+Karnataka,Kodagu,85,12.3552,75.8376,Cauvery;West flowing rivers from Tadri to Kanyakumari
+Karnataka,Kolar,102,13.3118,78.0956,East flowing rivers between Pennar and Kanyakumari;Pennar
+Karnataka,Koppal,60,15.5216,76.2547,Krishna
+Karnataka,Mandya,80,12.5806,76.83,Cauvery
+Karnataka,Mysore,86,12.2741,76.4575,Cauvery
+Karnataka,Raichur,103,16.0749,76.8472,Krishna
+Karnataka,Shimoga,92,13.9371,75.3125,Krishna;West flowing rivers from Tadri to Kanyakumari
+Karnataka,Shivamogga,1,13.83,75.6,Krishna
+Karnataka,Tumkur,138,13.4929,76.8716,Cauvery;Krishna;Pennar
+Karnataka,Udupi,84,13.4695,74.8214,West flowing rivers from Tadri to Kanyakumari
+Karnataka,Uttara Kannada,98,14.6275,74.5962,Krishna;West flowing rivers from Tadri to Kanyakumari;West flowing rivers from Tapi to Tadri
+Karnataka,Yadgir,6,16.5891,76.7789,Krishna
+Kerala,Alappuzha,153,9.4031,76.4421,West flowing rivers from Tadri to Kanyakumari
+Kerala,Ernakulam,198,10.0269,76.4464,West flowing rivers from Tadri to Kanyakumari
+Kerala,Idukki,97,9.8303,76.9766,Cauvery;East flowing rivers between Pennar and Kanyakumari;West flowing rivers from Tadri to Kanyakumari
+Kerala,Kannur,143,11.968,75.4848,West flowing rivers from Tadri to Kanyakumari
+Kerala,Kasaragod,176,12.4806,75.09,West flowing rivers from Tadri to Kanyakumari
+Kerala,Kollam,172,8.9658,76.7682,West flowing rivers from Tadri to Kanyakumari
+Kerala,Kottayam,135,9.6397,76.6154,West flowing rivers from Tadri to Kanyakumari
+Kerala,Kozhikode,135,11.4456,75.7811,West flowing rivers from Tadri to Kanyakumari
+Kerala,Malappuram,193,11.044,76.1081,West flowing rivers from Tadri to Kanyakumari
+Kerala,Palakkad,220,10.7983,76.5725,Cauvery;West flowing rivers from Tadri to Kanyakumari
+Kerala,Pathanamthitta,120,9.3101,76.7558,West flowing rivers from Tadri to Kanyakumari
+Kerala,Thiruvananthapuram,169,8.5682,76.971,West flowing rivers from Tadri to Kanyakumari
+Kerala,Thrissur,51,10.5035,76.1947,West flowing rivers from Tadri to Kanyakumari
+Kerala,Trichur,137,10.4855,76.2475,West flowing rivers from Tadri to Kanyakumari
+Kerala,Wayanad,103,11.7019,76.1036,Cauvery;West flowing rivers from Tadri to Kanyakumari
+Madhya Pradesh,Agar Malwa,24,23.8355,76.0223,Ganga
+Madhya Pradesh,Alirajpur,17,22.3851,74.41,Mahi;Narmada
+Madhya Pradesh,Anuppur,29,23.0453,81.7847,Ganga;Narmada
+Madhya Pradesh,Ashok Nagar,28,24.6237,77.8942,Ganga
+Madhya Pradesh,Balaghat,57,21.8638,80.3074,Godavari;Narmada
+Madhya Pradesh,Barwani,15,21.8973,75.1058,Narmada
+Madhya Pradesh,Betul,54,21.8434,77.9002,Godavari;Narmada;Tapi
+Madhya Pradesh,Bhind,19,26.4541,78.6285,Ganga
+Madhya Pradesh,Bhopal,40,23.3324,77.4087,Ganga
+Madhya Pradesh,Burhanpur,20,21.3843,76.4144,Narmada;Tapi
+Madhya Pradesh,Chhatarpur,53,24.7868,79.6206,Ganga
+Madhya Pradesh,Chhindwara,61,22.0355,78.8695,Godavari;Narmada
+Madhya Pradesh,Damoh,44,23.8067,79.5177,Ganga
+Madhya Pradesh,Datia,17,25.8917,78.6239,Ganga
+Madhya Pradesh,Dewas,57,22.6285,76.0655,Ganga;Narmada
+Madhya Pradesh,Dhar,59,22.5757,75.1841,Ganga;Mahi;Narmada
+Madhya Pradesh,Dindori,18,22.9128,81.0972,Ganga;Narmada
+Madhya Pradesh,East Nimar,36,21.9284,76.4182,Narmada
+Madhya Pradesh,Guna,40,24.4656,77.2082,Ganga
+Madhya Pradesh,Gwalior,31,26.0089,78.133,Ganga
+Madhya Pradesh,Harda,21,22.2491,77.0297,Narmada
+Madhya Pradesh,Hoshangabad,26,22.6369,77.9361,Narmada
+Madhya Pradesh,Indore,73,22.7495,75.7998,Ganga;Narmada
+Madhya Pradesh,Jabalpur,52,23.2031,79.9633,Narmada
+Madhya Pradesh,Jhabua,19,22.9356,74.6873,Mahi
+Madhya Pradesh,Katni,20,23.7656,80.4988,Ganga;Narmada
+Madhya Pradesh,Khandwa,1,21.7,76.2264,Narmada
+Madhya Pradesh,Khargone,11,21.9551,75.8012,Narmada
+Madhya Pradesh,Mandla,53,22.6745,80.4332,Ganga;Godavari;Narmada
+Madhya Pradesh,Mandsaur,73,24.1375,75.3041,Ganga
+Madhya Pradesh,Morena,21,26.4517,77.8579,Ganga
+Madhya Pradesh,Narsimhapur,29,22.9756,79.175,Narmada
+Madhya Pradesh,Neemuch,56,24.5672,75.1129,Ganga
+Madhya Pradesh,Panna,40,24.4511,80.1254,Ganga
+Madhya Pradesh,Raisen,35,23.2627,78.0786,Ganga;Narmada
+Madhya Pradesh,Rajgarh,47,23.8288,76.703,Ganga
+Madhya Pradesh,Rajnandgaon,3,21.1545,80.9046,Mahanadi
+Madhya Pradesh,Ratlam,90,23.5006,75.0794,Ganga;Mahi
+Madhya Pradesh,Rewa,49,24.7636,81.5362,Ganga
+Madhya Pradesh,Sagar,69,23.9136,78.7174,Ganga
+Madhya Pradesh,Satna,76,24.4472,80.853,Ganga
+Madhya Pradesh,Sehore,48,23.0488,77.1079,Ganga;Narmada
+Madhya Pradesh,Seoni,54,22.3154,79.7081,Godavari;Narmada
+Madhya Pradesh,Shahdol,37,23.5542,81.483,Ganga
+Madhya Pradesh,SHAJAPUR,84,23.3724,76.6005,Ganga
+Madhya Pradesh,Sheopur,26,25.7378,76.9695,Ganga
+Madhya Pradesh,Shivpuri,80,25.3499,77.8534,Ganga
+Madhya Pradesh,Sidhi,42,24.3038,81.8103,Ganga
+Madhya Pradesh,Singrauli,31,24.1261,82.3496,Ganga
+Madhya Pradesh,Tikamgarh,48,24.9862,78.9199,Ganga
+Madhya Pradesh,Ujjain,81,23.3108,75.7095,Ganga
+Madhya Pradesh,Umaria,28,23.4238,81.0904,Ganga;Mahanadi
+Madhya Pradesh,Vidisha,41,23.8672,77.7833,Ganga
+Madhya Pradesh,West Nimar,31,21.99,75.734,Narmada
+Maharashtra,Ahmadnagar,8,19.3627,74.3338,Godavari;Krishna
+Maharashtra,Akola,3,20.6725,77.2757,Tapi
+Maharashtra,Amaravati,5,21.0424,77.7143,Godavari;Tapi
+Maharashtra,Amravati,143,21.2046,77.6977,Godavari;Tapi
+Maharashtra,Aurangabad,56,20.015,75.2742,Godavari;Tapi
+Maharashtra,Beed,71,18.9464,75.7646,Godavari;Krishna
+Maharashtra,Bhandara,49,21.1226,79.7488,Godavari
+Maharashtra,Buldana,103,20.4519,76.3662,Godavari;Tapi
+Maharashtra,Chandrapur,93,20.1362,79.3887,Godavari
+Maharashtra,Dhule,55,21.0865,74.6255,Tapi
+Maharashtra,Gadchiroli,73,19.9244,80.1625,Godavari;Mahanadi
+Maharashtra,Gondia,45,21.1824,80.1769,Godavari
+Maharashtra,Hingoli,38,19.5359,77.1248,Godavari
+Maharashtra,Jalgaon,55,20.9145,75.4832,Tapi
+Maharashtra,Jalna,66,19.884,75.97,Godavari;Tapi
+Maharashtra,Kolhapur,52,16.4917,74.1496,Krishna
+Maharashtra,Latur,63,18.3689,76.7721,Godavari
+Maharashtra,Mumbai City,6,18.9599,72.831,West flowing rivers from Tapi to Tadri
+Maharashtra,Mumbai Suburban,18,19.1199,72.8644,West flowing rivers from Tapi to Tadri
+Maharashtra,Nagpur,108,21.151,79.0162,Godavari
+Maharashtra,Nanded,72,19.12,77.6003,Godavari
+Maharashtra,Nandurbar,37,21.5013,74.1868,Narmada;Tapi
+Maharashtra,Nashik,93,20.2288,74.0239,Godavari;Tapi;West flowing rivers from Tapi to Tadri
+Maharashtra,Osmanabad,50,18.194,76.0477,Godavari;Krishna
+Maharashtra,Palghar,32,19.7146,72.9266,West flowing rivers from Tapi to Tadri
+Maharashtra,Parbhani,46,19.3416,76.6384,Godavari
+Maharashtra,Pune,62,18.5974,74.0615,Godavari;Krishna
+Maharashtra,Raigad,48,18.4973,73.1837,West flowing rivers from Tapi to Tadri
+Maharashtra,Ratnagiri,94,17.3043,73.4265,West flowing rivers from Tapi to Tadri
+Maharashtra,Sangli,56,17.1149,74.6832,Krishna
+Maharashtra,Satara,73,17.6827,74.1822,Krishna
+Maharashtra,Sindudurg,71,16.1641,73.6644,West flowing rivers from Tapi to Tadri
+Maharashtra,Solapur,82,17.7926,75.5029,Krishna
+Maharashtra,Thane,45,19.4797,73.2077,West flowing rivers from Tapi to Tadri
+Maharashtra,Wardha,99,20.7829,78.5583,Godavari
+Maharashtra,Washim,63,20.2827,77.2368,Godavari;Tapi
+Maharashtra,Yavatmal,125,20.1778,78.1796,Godavari
+Manipur,Imphal East,1,24.8072,93.8072,Minor rivers draining into Myanmar and Bangladesh
+Manipur,Thoubal,1,24.525,93.975,Minor rivers draining into Myanmar and Bangladesh
+Meghalaya,East Garo Hills,15,25.6936,90.6578,Barak and Others;Brahmaputra
+Meghalaya,East Jaintia Hills,4,25.3558,92.1883,Barak and Others
+Meghalaya,East Khasi Hills,16,25.4484,91.7842,Barak and Others;Brahmaputra
+Meghalaya,North Garo Hills,4,25.879,90.5915,Brahmaputra
+Meghalaya,RI BHOI,20,25.8471,91.8719,Brahmaputra
+Meghalaya,South Garo Hills,1,25.175,90.525,Barak and Others
+Meghalaya,West Garo Hills,30,25.6011,90.1081,Barak and Others;Brahmaputra
+Meghalaya,West Khasi Hills,2,25.5642,91.2801,Barak and Others;Brahmaputra
+Nagaland,DIMAPUR,23,25.8507,93.7214,Brahmaputra
+Nagaland,Kohima,3,25.6838,94.1072,Brahmaputra
+Nagaland,Mokokchung,1,26.4583,94.3694,Brahmaputra
+Nagaland,Mon,2,26.8497,94.9314,Brahmaputra
+Nagaland,PHEK,1,25.7083,94.4639,Minor rivers draining into Myanmar and Bangladesh
+Nagaland,TUENSANG,1,26.2342,94.8139,Brahmaputra
+Nagaland,Wokha,3,26.098,94.2567,Brahmaputra
+Odisha,Anugul,86,20.9598,85.0229,Brahmani and Baitarni;Mahanadi
+Odisha,Balangir,108,20.6057,83.2491,Mahanadi
+Odisha,Baleshwar,99,21.5103,86.8533,Brahmani and Baitarni;Ganga;Subernarekha
+Odisha,Bargarh,113,21.2385,83.4849,Mahanadi
+Odisha,Baudh,67,20.7107,84.226,Mahanadi
+Odisha,Bhadrak,46,20.9985,86.5159,Brahmani and Baitarni
+Odisha,Cuttack,125,20.4364,85.8733,Mahanadi
+Odisha,Debagarh,13,21.4563,84.7629,Brahmani and Baitarni
+Odisha,Dhenkanal,60,20.7947,85.5482,Brahmani and Baitarni;Mahanadi
+Odisha,Gajapati,43,19.1124,84.2019,East flowing rivers between Mahanadi and Pennar
+Odisha,Ganjam,127,19.5783,84.7063,East flowing rivers between Mahanadi and Pennar;Mahanadi
+Odisha,Jagatsinghapur,37,20.2673,86.328,Mahanadi
+Odisha,Jajapur,90,20.8699,86.0843,Brahmani and Baitarni
+Odisha,Jharsuguda,25,21.8665,83.9084,Ganga;Mahanadi
+Odisha,Kalahandi,67,19.8864,83.0487,East flowing rivers between Mahanadi and Pennar;Godavari;Mahanadi
+Odisha,Kandhamal,40,20.2301,84.1451,East flowing rivers between Mahanadi and Pennar;Mahanadi
+Odisha,Kendrapara,52,20.5191,86.4643,Brahmani and Baitarni;Mahanadi
+Odisha,Kendujhar,126,21.5451,85.7399,Brahmani and Baitarni
+Odisha,Khordha,113,20.2174,85.7282,Mahanadi
+Odisha,Koraput,76,18.8613,82.6581,East flowing rivers between Mahanadi and Pennar;Godavari
+Odisha,Malkangiri,45,18.3055,81.9703,Godavari;Mahanadi
+Odisha,Mayurbhanj,134,21.9248,86.4587,Brahmani and Baitarni;Subernarekha
+Odisha,Nabarangapur,37,19.4307,82.4133,Godavari;Mahanadi
+Odisha,Nayagarh,66,20.2272,85.0558,Mahanadi
+Odisha,Nuapada,47,20.5343,82.6483,Mahanadi
+Odisha,Puri,145,19.9034,85.8687,Mahanadi
+Odisha,Rayagada,27,19.2955,83.572,East flowing rivers between Mahanadi and Pennar;Godavari
+Odisha,Sambalpur,100,21.4377,84.1285,Brahmani and Baitarni;Mahanadi
+Odisha,Sonapur,67,20.9577,83.7581,Mahanadi
+Odisha,Sundargarh,108,22.1604,84.4979,Brahmani and Baitarni;Mahanadi
+Puducherry,Karaikal,11,10.9629,79.8157,Cauvery
+Puducherry,Puducherry,28,11.8893,79.7539,East flowing rivers between Pennar and Kanyakumari
+Puducherry,Yanam,1,16.7303,82.2139,Godavari
+Punjab,Amritsar,76,31.7164,74.9014,Indus
+Punjab,Barnala,34,30.4332,75.5669,Indus
+Punjab,Bathinda,120,30.207,75.0402,Indus
+Punjab,Faridkot,52,30.6224,74.7783,Indus
+Punjab,Fatehgarh Sahib,62,30.6349,76.3978,Indus
+Punjab,Fazilka,86,30.3786,74.2277,Indus
+Punjab,Ferozepur,45,30.925,74.7324,Indus
+Punjab,Gurdaspur,100,31.8866,75.2885,Indus
+Punjab,Hoshiarpur,130,31.623,75.8399,Indus
+Punjab,Jalandhar,146,31.2284,75.5999,Indus
+Punjab,Kapurthala,67,31.3772,75.4429,Indus
+Punjab,Ludhiana,136,30.8206,75.8376,Indus
+Punjab,Mansa,61,29.9209,75.4195,Indus
+Punjab,Moga,47,30.7461,75.1378,Indus
+Punjab,Mohali,40,30.646,76.729,Indus
+Punjab,Mukatsar,60,30.3319,74.5673,Indus
+Punjab,Nawanshahr(Bhagat Singh Nagar),5,31.0991,76.1236,Indus
+Punjab,Pathankot,32,32.2927,75.5963,Indus
+Punjab,Patiala,115,30.3224,76.4192,Indus
+Punjab,Ropar,42,31.0175,76.4811,Indus
+Punjab,Sahibzada Ajit Singh Nagar,1,30.85,76.725,Indus
+Punjab,Sangrur,94,30.2937,75.9339,Indus
+Punjab,Sas Nagar,15,30.607,76.7412,Indus
+Punjab,Sbs Nagar,48,31.0726,76.134,Indus
+Punjab,Shri Muktsar sahib,1,30.6281,74.6031,Indus
+Punjab,Tarn Taran,90,31.3658,74.8458,Indus
+Rajasthan,Ajmer,58,26.2017,74.6672,Ganga;West flowing rivers of Kutch and Saurashtra including Luni
+Rajasthan,Alwar,114,27.6794,76.5795,Area of Inland drainage in Rajasthan;Ganga
+Rajasthan,Banswara,87,23.5204,74.3562,Ganga;Mahi
+Rajasthan,Baran,35,24.9536,76.7058,Ganga
+Rajasthan,Barmer,158,25.732,71.5087,Area of Inland drainage in Rajasthan;West flowing rivers of Kutch and Saurashtra including Luni
+Rajasthan,Bharatpur,82,27.2105,77.3007,Ganga
+Rajasthan,Bhilwara,121,25.4585,74.7114,Ganga
+Rajasthan,Bikaner,125,28.1914,73.1518,Area of Inland drainage in Rajasthan
+Rajasthan,Bundi,26,25.5254,75.8757,Ganga
+Rajasthan,Chittorgarh,36,24.6448,74.6333,Ganga;Mahi
+Rajasthan,Churu,69,28.2346,74.7443,Area of Inland drainage in Rajasthan;Ganga
+Rajasthan,Dausa,76,26.903,76.5092,Area of Inland drainage in Rajasthan;Ganga
+Rajasthan,Dholpur,44,26.7401,77.7836,Ganga
+Rajasthan,Dungarpur,56,23.7666,73.8769,Mahi;Sabarmati
+Rajasthan,Ganganagar,56,29.4504,73.727,Area of Inland drainage in Rajasthan;Indus
+Rajasthan,Hanumangarh,56,29.4989,74.4192,Area of Inland drainage in Rajasthan;Indus
+Rajasthan,Jaipur,256,26.9578,75.7477,Ganga
+Rajasthan,Jaisalmer,142,27.1675,71.1249,Area of Inland drainage in Rajasthan;West flowing rivers of Kutch and Saurashtra including Luni
+Rajasthan,Jalore,60,25.0504,72.2326,West flowing rivers of Kutch and Saurashtra including Luni
+Rajasthan,Jhalawar,45,24.3872,76.1832,Ganga
+Rajasthan,Jhunjhunu,64,28.1178,75.5034,Area of Inland drainage in Rajasthan
+Rajasthan,Jhunjhunun,5,28.1586,75.5161,Area of Inland drainage in Rajasthan
+Rajasthan,Jodhpur,204,26.5473,72.871,Area of Inland drainage in Rajasthan;West flowing rivers of Kutch and Saurashtra including Luni
+Rajasthan,Karauli,55,26.566,76.9472,Ganga
+Rajasthan,Kota,24,25.2331,76.103,Ganga
+Rajasthan,Nagaur,97,27.0631,74.1607,Area of Inland drainage in Rajasthan;Ganga;West flowing rivers of Kutch and Saurashtra including Luni
+Rajasthan,Pali,44,25.7044,73.4837,West flowing rivers of Kutch and Saurashtra including Luni
+Rajasthan,Pratapgarh,17,23.9216,74.7027,Ganga;Mahi
+Rajasthan,Rajsamand,50,25.2617,73.8572,Ganga;West flowing rivers of Kutch and Saurashtra including Luni
+Rajasthan,Sawai Madhopur,41,26.216,76.4964,Ganga
+Rajasthan,Sikar,115,27.7078,75.1409,Area of Inland drainage in Rajasthan;Ganga
+Rajasthan,Sirohi,37,24.722,72.7794,West flowing rivers of Kutch and Saurashtra including Luni
+Rajasthan,Tonk,50,26.0923,75.6954,Ganga
+Rajasthan,Udaipur,85,24.4117,73.7923,Ganga;Mahi;Sabarmati
+Tamil Nadu,Ariyalur,44,11.2482,79.2833,Cauvery;East flowing rivers between Pennar and Kanyakumari
+Tamil Nadu,Chengalpattu,8,12.5467,79.9624,East flowing rivers between Pennar and Kanyakumari
+Tamil Nadu,Chennai,42,13.0482,80.2423,East flowing rivers between Pennar and Kanyakumari
+Tamil Nadu,Coimbatore,147,10.973,77.0442,Cauvery;West flowing rivers from Tadri to Kanyakumari
+Tamil Nadu,Cuddalore,187,11.5597,79.5588,Cauvery;East flowing rivers between Pennar and Kanyakumari
+Tamil Nadu,Dharmapuri,71,12.0642,78.4376,Cauvery;East flowing rivers between Pennar and Kanyakumari
+Tamil Nadu,Dindigul,115,10.4363,77.8988,Cauvery;East flowing rivers between Pennar and Kanyakumari
+Tamil Nadu,Erode,184,11.2599,77.5302,Cauvery;East flowing rivers between Pennar and Kanyakumari
+Tamil Nadu,Kancheepuram,121,12.784,80.0212,East flowing rivers between Pennar and Kanyakumari
+Tamil Nadu,Kanyakumari,33,8.2161,77.3702,West flowing rivers from Tadri to Kanyakumari
+Tamil Nadu,Karur,47,10.8584,78.145,Cauvery
+Tamil Nadu,Krishnagiri,85,12.4731,78.181,Cauvery;East flowing rivers between Pennar and Kanyakumari
+Tamil Nadu,Madurai,125,9.9343,78.0487,East flowing rivers between Pennar and Kanyakumari
+Tamil Nadu,Nagapattinam,45,10.8709,79.7715,Cauvery
+Tamil Nadu,Namakkal,80,11.3361,78.0847,Cauvery;East flowing rivers between Pennar and Kanyakumari
+Tamil Nadu,Nilgiris,13,11.467,76.6021,Cauvery;West flowing rivers from Tadri to Kanyakumari
+Tamil Nadu,Perambalur,29,11.2379,78.904,Cauvery;East flowing rivers between Pennar and Kanyakumari
+Tamil Nadu,Pudukkottai,70,10.3891,78.7952,Cauvery;East flowing rivers between Pennar and Kanyakumari
+Tamil Nadu,Ramanathapuram,44,9.4507,78.7346,East flowing rivers between Pennar and Kanyakumari
+Tamil Nadu,Ranipet,6,12.9784,79.455,East flowing rivers between Pennar and Kanyakumari
+Tamil Nadu,Salem,93,11.6317,78.1831,Cauvery;East flowing rivers between Pennar and Kanyakumari
+Tamil Nadu,Sivaganga,35,9.9801,78.5882,East flowing rivers between Pennar and Kanyakumari
+Tamil Nadu,Tenkasi,18,11.4141,78.5606,Cauvery;East flowing rivers between Pennar and Kanyakumari;West flowing rivers from Tadri to Kanyakumari
+Tamil Nadu,Thanjavur,36,10.7088,79.2387,Cauvery;East flowing rivers between Pennar and Kanyakumari
+Tamil Nadu,Theni,93,9.9432,77.4583,East flowing rivers between Pennar and Kanyakumari
+Tamil Nadu,Thiruchirapalli,1,10.6139,78.425,Cauvery
+Tamil Nadu,Thiruvannamalai,22,12.4984,79.2614,East flowing rivers between Pennar and Kanyakumari
+Tamil Nadu,Thoothukudi,1,8.4298,78.0334,East flowing rivers between Pennar and Kanyakumari
+Tamil Nadu,Thoothukudi (Tuticorin),1,9.1361,78.1736,East flowing rivers between Pennar and Kanyakumari
+Tamil Nadu,Tiruchirappalli,78,10.8882,78.5643,Cauvery;East flowing rivers between Pennar and Kanyakumari
+Tamil Nadu,Tirunelveli,113,8.7362,77.5625,East flowing rivers between Pennar and Kanyakumari;West flowing rivers from Tadri to Kanyakumari
+Tamil Nadu,Tirupathur,4,12.6239,78.6216,East flowing rivers between Pennar and Kanyakumari
+Tamil Nadu,Tiruppur,50,10.9833,77.3154,Cauvery;West flowing rivers from Tadri to Kanyakumari
+Tamil Nadu,Tiruvallur,106,13.1905,79.9214,East flowing rivers between Pennar and Kanyakumari
+Tamil Nadu,Tiruvannamalai,85,12.4367,79.2415,East flowing rivers between Pennar and Kanyakumari
+Tamil Nadu,Tiruvarur,16,10.7203,79.5345,Cauvery
+Tamil Nadu,Tuticorin,62,8.8738,77.9703,East flowing rivers between Pennar and Kanyakumari
+Tamil Nadu,Vellore,109,12.8387,79.0241,East flowing rivers between Pennar and Kanyakumari
+Tamil Nadu,Villupuram,1,11.6922,79.7639,East flowing rivers between Pennar and Kanyakumari
+Tamil Nadu,Viluppuram,84,11.9887,79.3411,East flowing rivers between Pennar and Kanyakumari
+Tamil Nadu,Virudhunagar,59,9.4867,77.8523,East flowing rivers between Pennar and Kanyakumari
+Telangana,Adilabad,210,19.2805,78.6953,Godavari
+Telangana,Bhadradri,11,17.6221,80.7803,East flowing rivers between Mahanadi and Pennar;Godavari
+Telangana,Bhupalpally,2,18.3269,79.6025,Godavari
+Telangana,Hanamkonda,8,17.9853,79.4661,Godavari;Krishna
+Telangana,Hyderabad,50,17.4073,78.4819,Krishna
+Telangana,Jagityal,10,18.7654,78.8738,Godavari
+Telangana,Jangaon,21,17.7447,79.3227,Krishna
+Telangana,Jayashankar Bhupalapally,4,18.5857,79.8905,Godavari
+Telangana,Jogulamba(Gadwal),12,16.0249,77.8728,Krishna
+Telangana,Kamareddy,8,18.2801,78.2252,Godavari
+Telangana,Karimnagar,165,18.5165,79.1907,Godavari
+Telangana,Khammam,168,17.4732,80.6056,East flowing rivers between Mahanadi and Pennar;Godavari;Krishna
+Telangana,Kumuram Bheem,6,19.4394,79.0367,Godavari
+Telangana,Mahabubabad,4,17.5359,79.8504,Krishna
+Telangana,Mahbubnagar,223,16.5698,78.1179,Krishna
+Telangana,Mancherial,7,18.9757,79.3475,Godavari
+Telangana,Medak,176,17.8668,78.2138,Godavari;Krishna
+Telangana,Medchal,11,17.503,78.5297,Godavari;Krishna
+Telangana,Mulugu,7,18.2563,80.2697,Godavari
+Telangana,Nagarkurnool,35,16.5174,78.4867,Krishna
+Telangana,Nalgonda,244,17.0511,79.2624,Krishna
+Telangana,NARAYANPET,6,16.7552,77.6748,Krishna
+Telangana,Nirmal,14,19.0607,78.0654,Godavari
+Telangana,Nizamabad,156,18.5525,78.2074,Godavari;Krishna
+Telangana,Peddapally,13,18.6448,79.4183,Godavari
+Telangana,Rajanna Sircilla,11,18.415,78.7751,Godavari
+Telangana,Ranga Reddy,200,17.2745,78.2613,Godavari;Krishna
+Telangana,Rangareddy,1,17.3581,78.5361,Krishna
+Telangana,Sanga Reddy,42,17.7838,77.9046,Godavari
+Telangana,Siddipet,44,17.9658,78.8338,Godavari;Krishna
+Telangana,Suryapet,15,17.1932,79.6966,Krishna
+Telangana,Vikarabad,24,17.2203,77.7872,Godavari;Krishna
+Telangana,Wanaparthy,17,16.2728,78.075,Krishna
+Telangana,Warangal Rural,164,17.9344,79.6376,Godavari;Krishna
+Telangana,Warangal Urban,7,17.5559,79.5363,Krishna
+Telangana,Yadadri,22,17.4896,79.0071,Krishna
+Tripura,DHALAI,21,23.8837,91.859,Barak and Others
+Tripura,Gomati,9,23.5095,91.6115,Barak and Others
+Tripura,Khowai,9,23.9072,91.6845,Barak and Others
+Tripura,NORTH TRIPURA,29,24.1951,92.1821,Barak and Others
+Tripura,Sepahijala,6,23.6172,91.3578,Barak and Others
+Tripura,SOUTH TRIPURA,42,23.0556,91.3988,Barak and Others;Minor rivers draining into Myanmar and Bangladesh
+Tripura,Unakoti,7,24.1626,92.124,Barak and Others
+Tripura,West Tripura,43,23.802,91.3517,Barak and Others;Minor rivers draining into Myanmar and Bangladesh
+Uttar Pradesh,Agra,34,27.0114,78.0297,Ganga
+Uttar Pradesh,Aligarh,17,27.9108,78.0582,Ganga
+Uttar Pradesh,Allahabad,26,25.2248,81.8624,Ganga
+Uttar Pradesh,Ambedkar Nagar,21,26.4195,82.6366,Ganga
+Uttar Pradesh,Auraiya,18,26.6627,79.4819,Ganga
+Uttar Pradesh,Ayodhya,18,26.6406,82.1565,Ganga
+Uttar Pradesh,Azamgarh,31,26.018,83.052,Ganga
+Uttar Pradesh,Baghpat,7,28.9468,77.35,Ganga
+Uttar Pradesh,Bahraich,35,27.706,81.4836,Ganga
+Uttar Pradesh,Ballia,25,25.8263,84.1233,Ganga
+Uttar Pradesh,Balrampur,32,27.4579,82.3823,Ganga
+Uttar Pradesh,Banda,25,25.4423,80.4891,Ganga
+Uttar Pradesh,Barabanki,41,26.88,81.3799,Ganga
+Uttar Pradesh,Bareilly,29,28.4357,79.387,Ganga
+Uttar Pradesh,Basti,11,26.8204,82.6714,Ganga
+Uttar Pradesh,Bhadohi,2,25.4292,82.4933,Ganga
+Uttar Pradesh,Bijnor,21,29.4277,78.363,Ganga
+Uttar Pradesh,Budaun,28,28.1596,78.9256,Ganga
+Uttar Pradesh,Buland Shahar,30,28.4174,78.0262,Ganga
+Uttar Pradesh,Chandauli,13,25.2425,83.2431,Ganga
+Uttar Pradesh,Chitrakoot,12,25.274,81.1105,Ganga
+Uttar Pradesh,Deoria,15,26.4932,83.8012,Ganga
+Uttar Pradesh,Etah,26,27.6,78.7133,Ganga
+Uttar Pradesh,Etawah,15,26.7704,79.1,Ganga
+Uttar Pradesh,Farrukhabad,9,27.4463,79.4869,Ganga
+Uttar Pradesh,Fatehpur,35,25.9262,80.7378,Ganga
+Uttar Pradesh,Firozabad,22,27.8314,78.2082,Ganga
+Uttar Pradesh,G.B. Nagar,13,28.3455,77.5444,Ganga
+Uttar Pradesh,Gautam Buddha Nagar,22,28.5909,76.2504,Area of Inland drainage in Rajasthan
+Uttar Pradesh,Ghaziabad,10,28.7353,77.686,Ganga
+Uttar Pradesh,Ghazipur,40,25.6009,83.5235,Ganga
+Uttar Pradesh,Gonda,15,27.0401,81.9796,Ganga
+Uttar Pradesh,Gorakhpur,17,26.6299,83.3662,Ganga
+Uttar Pradesh,Hamirpur,23,25.7421,79.8789,Ganga
+Uttar Pradesh,Hapur,3,28.7357,77.9067,Ganga
+Uttar Pradesh,Hardoi,41,27.3526,80.2232,Ganga
+Uttar Pradesh,Hathras,16,27.6343,78.1739,Ganga
+Uttar Pradesh,Jalaun,35,26.1211,79.3912,Ganga
+Uttar Pradesh,Jaunpur,49,25.7832,82.5188,Ganga
+Uttar Pradesh,Jhansi,30,25.4852,78.9036,Ganga
+Uttar Pradesh,Jyotiba Phule Nagar,15,28.8027,78.3516,Ganga
+Uttar Pradesh,Kannauj,12,27.0148,79.7171,Ganga
+Uttar Pradesh,Kanpur Dehat,13,26.3949,79.8785,Ganga
+Uttar Pradesh,Kanpur Nagar,24,26.4049,80.2579,Ganga
+Uttar Pradesh,Kaushambi,13,25.4923,81.4584,Ganga
+Uttar Pradesh,Kheri,17,28.0421,80.6386,Ganga
+Uttar Pradesh,Kushinagar,11,26.9252,83.8744,Ganga
+Uttar Pradesh,Lakhimpur Kheri,1,28.14,81.02,Ganga
+Uttar Pradesh,Lalitpur,26,24.706,78.503,Ganga
+Uttar Pradesh,Lucknow,56,26.8499,80.8882,Ganga
+Uttar Pradesh,Maharajganj,11,27.1579,83.5308,Ganga
+Uttar Pradesh,Mahoba,13,25.2892,79.6213,Ganga
+Uttar Pradesh,Mainpuri,23,27.2852,78.4517,Ganga
+Uttar Pradesh,Mathura,9,27.6249,77.5807,Ganga
+Uttar Pradesh,Mau,19,26.0671,83.6213,Ganga
+Uttar Pradesh,Meerut,22,29.0139,77.8012,Ganga
+Uttar Pradesh,Mirzapur,17,25.0203,82.6899,Ganga
+Uttar Pradesh,Moradabad,24,28.7382,78.7217,Ganga
+Uttar Pradesh,Muzaffarnagar,29,29.4395,77.6143,Ganga
+Uttar Pradesh,Pilibhit,13,28.5167,79.9093,Ganga
+Uttar Pradesh,Pratapgarh,40,25.8455,81.8172,Ganga
+Uttar Pradesh,Praygraj,14,25.3872,82.0468,Ganga
+Uttar Pradesh,Raibareli,38,26.2694,81.2323,Ganga
+Uttar Pradesh,Rampur,11,28.8039,79.1304,Ganga
+Uttar Pradesh,Saharanpur,30,29.9396,77.5472,Ganga
+Uttar Pradesh,Sambhal,4,28.3716,78.497,Ganga
+Uttar Pradesh,Sant Kabir Nagar,6,26.7951,83.0373,Ganga
+Uttar Pradesh,Sant Ravidas Nagar,5,25.3053,82.4499,Ganga
+Uttar Pradesh,Shahjhanpur,14,27.9424,79.8496,Ganga
+Uttar Pradesh,Shamli,4,29.4886,77.8226,Ganga
+Uttar Pradesh,Shrawasti,22,27.6941,81.7708,Ganga
+Uttar Pradesh,Siddharth Nagar,24,27.2806,82.8713,Ganga
+Uttar Pradesh,SIDDHARTHNAGAR,2,27.26,81.44,Ganga
+Uttar Pradesh,Sitapur,39,27.5007,80.8292,Ganga
+Uttar Pradesh,Sonbhadra,21,24.328,83.0056,Ganga
+Uttar Pradesh,Sultanpur,56,26.2813,81.9726,Ganga
+Uttar Pradesh,Unnao,36,26.5772,80.574,Ganga
+Uttar Pradesh,Varanasi,18,25.3801,82.8998,Ganga
+Uttarakhand,Almora,21,29.7453,79.4946,Ganga
+Uttarakhand,Champawat,4,29.0851,80.0444,Ganga
+Uttarakhand,Dehradun,64,30.3316,77.9555,Ganga
+Uttarakhand,Haridwar,44,29.8637,77.9884,Ganga
+Uttarakhand,Nainital,24,29.3077,79.354,Ganga
+Uttarakhand,PAURI GARHWAL,2,29.7549,78.4753,Ganga
+Uttarakhand,Udham Singh Nagar,60,29.0701,79.3363,Ganga
+Uttarakhand,Uttarkashi,13,30.7411,78.3925,Ganga
+West Bengal,ALIPURDUAR,19,26.589,89.5062,Brahmaputra
+West Bengal,Bankura,281,23.1937,87.1772,Ganga
+West Bengal,Barddhaman,20,23.4602,87.705,Ganga
+West Bengal,Birbhum,254,23.9266,87.6584,Ganga
+West Bengal,Cooch Behar,65,26.3076,89.3044,Brahmaputra
+West Bengal,DAKSHIN DINAJPUR,48,25.3461,88.5961,Ganga
+West Bengal,Darjiling,66,26.6466,88.2994,Brahmaputra;Ganga
+West Bengal,East Medinipur,169,22.0602,87.8692,Ganga;Subernarekha
+West Bengal,Hooghly,3,22.8324,87.9,Ganga
+West Bengal,Howrah,60,22.5433,88.1065,Ganga
+West Bengal,Hugli,157,22.9266,88.1283,Ganga
+West Bengal,Jalpaiguri,96,26.6335,88.913,Brahmaputra;Ganga
+West Bengal,JHARGRAM,44,22.3854,86.9427,Ganga;Subernarekha
+West Bengal,KOLKATA,40,22.5508,88.3648,Ganga
+West Bengal,Maldah,150,25.1146,88.0721,Ganga
+West Bengal,Mednipur,1,22.0139,87.1917,Subernarekha
+West Bengal,Murshidabad,273,24.1293,88.2056,Ganga
+West Bengal,Nadia,211,23.4724,88.5012,Ganga
+West Bengal,North 24 Parganas,217,22.7842,88.7044,Ganga
+West Bengal,North Dinajpur,35,25.8364,88.1932,Ganga
+West Bengal,Paschim Bardhaman,91,23.6091,87.1481,Ganga
+West Bengal,Purba Bardhaman,174,23.3372,87.9526,Ganga
+West Bengal,Puruliya,162,23.2932,86.4673,Ganga;Subernarekha
+West Bengal,South 24 Parganas,221,22.2432,88.385,Ganga
+West Bengal,South Dinajpur,63,25.3373,88.628,Ganga
+West Bengal,UTTAR DINAJPUR,29,25.8942,88.1727,Ganga
+West Bengal,West Medinipur,123,22.4091,87.4244,Ganga;Subernarekha

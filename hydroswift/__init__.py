@@ -24,6 +24,7 @@ from .api import (  # noqa: E402
     save_catalog,
     load_catalog,
     refresh_cwc_stations,
+    refresh_wris_districts,
     rsms,
     cwc_reservoirs,
     swot_reservoir_merge,

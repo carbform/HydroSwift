@@ -180,6 +180,12 @@ def refresh_cwc_stations():
     return load_station_table(refresh=True)
 
 
+def refresh_wris_districts():
+    """Re-download India-WRIS's list of districts with CGWB groundwater wells (a few seconds)."""
+    from .sources.wris_api.districts import refresh_cgwb_districts
+    return refresh_cgwb_districts()
+
+
 def search(query: str = None, location: str = None, sources=None, *, period=None,
            ids=None, basin: str = None, state: str = None, cross_boundary: bool = True) -> pd.DataFrame:
     """

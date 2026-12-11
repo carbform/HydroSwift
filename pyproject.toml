@@ -19,6 +19,7 @@ hydroswift = ["*.csv", "data/*.geojson"]
 "hydroswift.data" = ["*.geojson"]
 "hydroswift.gui" = ["app_assets/*"]
 "hydroswift.sources.cwc_ffs" = ["*.csv"]
+"hydroswift.sources.wris_api" = ["*.csv"]
 swift_app = ["*.csv"]
 
 [project]

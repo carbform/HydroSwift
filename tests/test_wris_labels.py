@@ -95,3 +95,16 @@ def test_wind_direction_is_averaged_around_the_circle():
 def test_a_wind_direction_description_is_not_read_as_speed():
     out, why = tidy_wris(raw(description=["Wind Direction"]), "f.csv", "Station")
     assert why is None and out["variable"].tolist() == ["wind_direction"]
+
+
+def test_sediment_and_wind_direction_as_india_wris_sends_them():
+    # shapes of live replies (Coimbatore and Pune, July 2023)
+    from hydroswift.core.tidy import tidy_wris
+    for dataset, row, variable, unit in [
+            ("Suspended Sediment ", {"datatypeCode": "SDT", "description": "MANUAL - Sediment Total",
+                                     "dataValue": 0.0251, "unit": "g/L"}, "sediment", "g/l"),
+            ("Wind Direction", {"datatypeCode": "MW2", "description": "MANUAL-Wind Direction (16 pts.Numeric)",
+                                "dataValue": 90.0, "unit": "degree"}, "wind_direction", "deg")]:
+        raw = pd.DataFrame([{**row, "dataTime": "2023-07-06T08:00:00", "stationCode": "X", "stationName": "S"}])
+        out, why = tidy_wris(raw, "X.csv", dataset)
+        assert why is None and (out["variable"].iloc[0], out["unit"].iloc[0]) == (variable, unit)

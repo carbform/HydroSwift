@@ -12,10 +12,12 @@ import streamlit as st
 from plotly.subplots import make_subplots
 
 from hydroswift.core import analysis
+from hydroswift.core.tidy import WQ_PREFIX, variable_label
 from hydroswift.gui.plotdata import flood_thresholds, is_estimated, rating_pairs, series, station_options
 
 VIEWS = ["Time series", "Summary & data quality", "Compare stations", "Monthly pattern",
-         "Warning & danger exceedance", "Flow duration curve", "Rating curve", "Rainfall", "Groundwater"]
+         "Warning & danger exceedance", "Flow duration curve", "Rating curve", "Rainfall", "Groundwater",
+         "Water quality"]
 AGGREGATIONS = ["As reported", "daily", "monthly", "annual"]
 LABELS = {"water_level": "Water level", "gauge_height": "Gauge height (local zero)",
           "discharge": "Discharge", "rainfall": "Rainfall", "groundwater_level": "Groundwater level",
@@ -23,11 +25,11 @@ LABELS = {"water_level": "Water level", "gauge_height": "Gauge height (local zer
 COLORS = ["#2563eb", "#059669", "#d97706", "#dc2626", "#7c3aed", "#0891b2", "#be185d", "#4b5563"]
 # widget keys that must survive while another view is on screen
 STATE_KEYS = ("viz_station", "viz_kind", "viz_agg", "viz_gauge_zero", "viz_spike", "viz_compare",
-              "viz_variable", "viz_invert", "viz_level", "viz_gw_sign")
+              "viz_variable", "viz_invert", "viz_level", "viz_gw_sign", "viz_wq")
 
 
 def label(variable: str) -> str:
-    return LABELS.get(variable, str(variable).replace("_", " ").capitalize())
+    return LABELS.get(variable) or variable_label(variable)
 
 
 def _keep_valid(key: str, options: list) -> None:
@@ -108,7 +110,7 @@ def time_series(data, title, dark):
     stage, stage_name, has_datum = _levels(data)
     q = series(data, "discharge")
     if stage.empty and q.empty:
-        st.info("No water level or discharge series for this station. Try Rainfall or Groundwater.")
+        st.info("No water level or discharge series for this station. Try Rainfall, Groundwater or Water quality.")
         return
     q_name = "Discharge (m³/s)"
     if not q.empty and is_estimated(q).any():
@@ -327,6 +329,37 @@ def groundwater(data, title, dark):
     g4.metric("Range", f"{gw['value'].max() - gw['value'].min():.2f} {unit}")
 
 
+def is_water_quality(variable) -> bool:
+    return str(variable).startswith(WQ_PREFIX) or variable == "sediment"
+
+
+def water_quality(data, title, dark):
+    present = sorted(v for v in data["variable"].dropna().unique() if is_water_quality(v))
+    if not present:
+        st.warning("No water quality or sediment samples for this station.")
+        return
+    names = {label(v): v for v in present}
+    _keep_valid("viz_wq", list(names))
+    variable = names[st.selectbox("Parameter", list(names), key="viz_wq")]
+    part = series(data, variable)
+    units = ", ".join(sorted(part["unit"].dropna().astype(str).unique())) or "unit not stated"
+    fig = go.Figure(go.Scatter(x=part["time"], y=part["value"], mode="lines+markers", name=label(variable),
+                               line=dict(color="#0891b2", width=1.5), marker=dict(size=6)))
+    fig.update_layout(yaxis_title=f"{label(variable)} ({units})", hovermode="x unified")
+    _layout(fig, f"{title} · {label(variable)}", dark, height=440)
+    notes = sorted({n for f in part["flag"].dropna() for n in str(f).split("; ") if not n.startswith("sample:")})
+    for note in notes:
+        st.caption(f"Note: {note}.")
+    st.caption(f"{len(part):,} samples. Water quality is sampled by hand, often monthly or less, "
+               "so the line joins samples that can be months apart.")
+    samples = data[data["variable"].map(is_water_quality)]
+    latest = (samples.sort_values("time").groupby("variable").tail(1)
+              .assign(parameter=lambda d: d["variable"].map(label))
+              [["parameter", "value", "unit", "time"]].rename(columns={"time": "sampled"}))
+    st.markdown("**Latest sample of each parameter**")
+    _table(latest.sort_values("parameter"), "water_quality_latest")
+
+
 def render(tidy: pd.DataFrame, dark: bool, period=None) -> None:
     options = station_options(tidy)
     c1, c2 = st.columns([3, 2])
@@ -348,6 +381,7 @@ def render(tidy: pd.DataFrame, dark: bool, period=None) -> None:
             return
         {"Time series": time_series, "Monthly pattern": monthly,
          "Warning & danger exceedance": exceedance, "Flow duration curve": flow_duration,
-         "Rating curve": rating, "Rainfall": rainfall, "Groundwater": groundwater}[kind](data, station, dark)
+         "Rating curve": rating, "Rainfall": rainfall, "Groundwater": groundwater,
+         "Water quality": water_quality}[kind](data, station, dark)
     except Exception as e:
         st.error(f"Could not draw this analysis: {e}")

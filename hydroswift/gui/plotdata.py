@@ -14,7 +14,8 @@ def station_options(tidy: pd.DataFrame) -> Dict[str, pd.Series]:
     keys = tidy[["source", "station_id", "station_name"]].astype("string").fillna("")
     options = {}
     for src, sid, name in keys.drop_duplicates().sort_values(["station_name", "source", "station_id"]).values:
-        label = f"{name or sid or 'unnamed station'} ({src}{' · ' + sid if sid else ''})"
+        code = f" · {sid}" if sid and sid != name else ""  # sampling sites have no code besides the name
+        label = f"{name or sid or 'unnamed station'} ({src}{code})"
         options[label] = (keys["source"] == src) & (keys["station_id"] == sid) & (keys["station_name"] == name)
     return options
 

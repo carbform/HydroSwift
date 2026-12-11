@@ -46,7 +46,7 @@ The result is a DataFrame, one row per dataset or station:
 `Inferred` names the fields the source did not state.
 
 !!! note "What a WRIS row means"
-    WRIS search entries reuse the CWC station table; WRIS is not queried during search, so a station may turn out to have no WRIS data for the variable. Groundwater is different: one row per district, which downloads every CGWB well in it. WRIS is read in short date windows because its paging loses rows, so long ranges take a while.
+    WRIS search entries reuse the CWC station table; WRIS is not queried during search, so a station may turn out to have no WRIS data for the variable. Groundwater is different: one row per district that India-WRIS lists CGWB wells for (with the well count and their mean position), which downloads every well in it. WRIS is read in short date windows because its paging loses rows, so long ranges take a while.
 
 ---
 
@@ -107,6 +107,8 @@ hs.map(cat, output="output/stations.html")
 **Tidy columns:** `time, value, variable, unit, station_id, station_name, source, lat, lon, method, flag, file`.
 
 * `variable`: `rainfall`, `water_level`, `gauge_height`, `discharge`, `groundwater_level`, `reservoir_level`, `reservoir_storage`, `temperature`, `humidity`, `wind_speed`, `solar_radiation`, `atm_pressure`, `evaporation`, and from WRIS also `evapotranspiration`, `soil_moisture`, `snowfall`, `sediment`, `wind_direction`.
+* Water quality files (NWDP) give one variable per parameter, named `wq_<parameter>`: `wq_ph`, `wq_chloride`, `wq_dissolved_oxygen`, `wq_nitrate_n` ... with the unit the file states (`mg/L`, `uS/cm`, `NTU`). `flag` says whether the sample is surface water or groundwater. Suspended sediment uses `sediment`. `hs.core.tidy.variable_label("wq_ph")` gives a readable name.
+* Units are kept as the provider writes them. CWC writes conductivity as `mS/cm` although its values are µS/cm; those readings are flagged, not converted.
 * `method`: `observed`, or `rc_guardian_2024` for discharge estimated from stage.
 * `flag`: caveats, e.g. `qc:gauge_zero` or the provider's series name.
 * `gauge_height` is a staff reading above a local zero, not an elevation above sea level.
